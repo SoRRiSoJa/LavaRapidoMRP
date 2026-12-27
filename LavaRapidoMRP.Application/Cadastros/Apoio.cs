@@ -1,3 +1,4 @@
+using LavaRapidoMRP.Domain.Financeiro;
 using LavaRapidoMRP.Application.Vendas;
 
 namespace LavaRapidoMRP.Application.Cadastros;
@@ -56,6 +57,12 @@ public sealed class ParametrosDto
     public string? Cep { get; init; }
     public int? CidadeId { get; init; }
     public string? Uf { get; init; }
+    public string? Cidade { get; init; }
+    /// <summary>Chave que recebe os pagamentos. Sem ela, o recibo sai sem QR Code.</summary>
+    public TipoChavePix? PixTipo { get; init; }
+    public string? PixChave { get; init; }
+    /// <summary>Quem recebe, como o banco mostra. Vazio usa o nome fantasia.</summary>
+    public string? PixNome { get; init; }
     /// <summary>PNG ou JPEG. Nulo no salvamento mantém a logo atual.</summary>
     public byte[]? Logo { get; set; }
     /// <summary>Meta de custo dos insumos sobre o faturamento, em %.</summary>
@@ -177,6 +184,14 @@ public sealed class SalvarParametrosValidator : AbstractValidator<SalvarParametr
         RuleFor(c => c.Dados.Telefone).MaximumLength(20);
         RuleFor(c => c.Dados.Numero).MaximumLength(10);
         RuleFor(c => c.Dados.InscricaoEstadual).MaximumLength(20);
+        When(c => !string.IsNullOrWhiteSpace(c.Dados.PixChave), () =>
+        {
+            RuleFor(c => c.Dados.PixTipo).NotNull().WithMessage("Escolha o tipo da chave Pix.");
+            RuleFor(c => c.Dados.PixChave).Must((c, chave) => c.Dados.PixTipo is not { } tipo || Pix.Normalizar(tipo, chave) is not null).WithMessage("A chave Pix não confere com o tipo escolhido.");
+            RuleFor(c => c.Dados.CidadeId).NotNull().WithMessage("Escolha a cidade do estabelecimento: ela faz parte do código Pix.");
+            RuleFor(c => c.Dados.PixNome).Must((c, nome) => Pix.Limpar(string.IsNullOrWhiteSpace(nome) ? c.Dados.NomeFantasia ?? "" : nome, Pix.MaximoNome).Length > 0).WithMessage("O nome de quem recebe o Pix precisa ter letras.");
+        }).Otherwise(() => RuleFor(c => c.Dados.PixTipo).Null().WithMessage("Informe a chave Pix, ou deixe o tipo em branco."));
+        RuleFor(c => c.Dados.PixNome).MaximumLength(Pix.MaximoNome).WithMessage("O nome de quem recebe o Pix deve ter até 25 letras.");
         RuleFor(c => c.Dados.Logo).Must(l => l!.Length <= 1_000_000 && (l.AsSpan().StartsWith(Png) || l.AsSpan().StartsWith(Jpeg)))
             .When(c => c.Dados.Logo is not null).WithMessage("A logo deve ser PNG ou JPEG de até 1 MB.");
     }

@@ -57,6 +57,15 @@ Toda venda precisa de um cliente. Se faltar, o sistema pede um cadastro ou um cl
 - **Venda sem carro:** para vender só um produto. Também pede o cliente.
 - **Cancelar** só vale antes de receber. Com o carro ainda na fila, os produtos voltam ao estoque.
 
+## Receber por Pix
+
+1. Em **Ajustes > Estabelecimento > Pix**, escolha o tipo e cole a chave do aplicativo do seu banco. A cidade do estabelecimento também precisa estar preenchida. Faça um Pix de R$ 1,00 para você mesmo antes de usar com clientes.
+2. No atendimento, toque em **Receber** e escolha **Pix**. Aparecem o QR Code e o copia e cola com o valor. Se o cliente paga só uma parte, mude o valor e o código muda junto.
+3. Cliente na sua frente: mostre o QR Code. Cliente longe: **Enviar recibo com Pix** abre a conversa do WhatsApp com o recibo e o código. **Enviar só o código** manda uma segunda mensagem, mais fácil de copiar.
+4. **Confira no aplicativo do banco se o dinheiro caiu** e só então confirme o recebimento. O sistema não recebe aviso do banco, e um comprovante pode ser falso.
+
+O **Recibo** mostra o mesmo código enquanto houver valor a pagar, inclusive impresso. Depois de pago, **Enviar pelo WhatsApp** manda o recibo sem o Pix. O WhatsApp abre com o texto pronto, e quem envia é você. A imagem do QR Code não vai sozinha: se quiser mandá-la, use **Baixar o QR Code** e anexe.
+
 ## Agenda
 
 1. **Agenda > Agendar:** escolha o cliente, o carro e os serviços.

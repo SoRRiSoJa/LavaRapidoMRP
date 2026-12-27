@@ -12,7 +12,7 @@ RF=[
 ('RF_B9','Manter veículos e ligá-los a um ou mais clientes','Evidente','Básico','Novo','UC22','Clientes > Veículos','/veiculos','A N'),
 ('RF_B10','Manter boxes','Evidente','Básico','Novo','UC34','Ajustes > Boxes','/boxes','A N'),
 ('RF_B11','Manter usuários e níveis de acesso','Evidente','Básico','Adaptado','UC35','Ajustes > Usuários','/usuarios','A N'),
-('RF_B12','Manter dados do estabelecimento, meta de gasto e valor da hora','Evidente','Básico','Adaptado','UC34','Ajustes > Estabelecimento','/parametros','A N'),
+('RF_B12','Manter dados do estabelecimento, chave Pix, meta de gasto e valor da hora','Evidente','Básico','Adaptado','UC34','Ajustes > Estabelecimento','/parametros','A N'),
 ('RF_F1','Lançar contas a pagar','Evidente','Fundamental','Adaptado','UC31','Financeiro > A pagar','/titulos','A N'),
 ('RF_F2','Lançar contas a receber','Evidente','Fundamental','Adaptado','UC31','Financeiro > A receber','/titulos','A N'),
 ('RF_F3','Quitar contas a receber','Evidente','Fundamental','Adaptado','UC31','Financeiro > A receber','/titulos/{id}/quitar','A N'),
@@ -49,6 +49,7 @@ RF=[
 ('RF_F34','Criar fichas com nome, usá-las em vários serviços e ver custo e preço por tipo de veículo','Evidente','Fundamental','Novo','UC25','Serviços > Fichas técnicas','/fichas-tecnicas','A N'),
 ('RF_F44','Publicar aviso de privacidade','Evidente','Fundamental','Adaptado','UC36','Privacidade','/privacidade/aviso','A N'),
 ('RF_F45','Atender pedidos sobre dados pessoais','Evidente','Fundamental','Adaptado','UC36','Ajustes > Privacidade; cadastro do cliente','/privacidade','A N'),
+('RF_F35','Cobrar por Pix, com QR Code e copia e cola no recibo e no WhatsApp','Evidente','Fundamental','Novo','UC39','Garagem > atendimento > Receber; Recibo','/vendas/{id}/pix','A N'),
 ('RF_F40','Emitir nota de serviço ou cupom fiscal','Evidente','Fundamental','Adiado','–','','',''),
 ('RF_F41','Receber por máquina de cartão integrada','Evidente','Fundamental','Adiado','–','','',''),
 ('RF_F42','Conciliar com o extrato do banco','Evidente','Fundamental','Adiado','–','','',''),
@@ -103,7 +104,8 @@ RN=[
 ('RN34','Guarda obrigatória','Fornecedores e motoristas não são eliminados pelo sistema, porque há documentos fiscais e de pagamento com prazo legal.'),
 ('RN35','Ficha com nome','Escrita uma vez, serve a vários serviços. Escolhida para um tipo de veículo, substitui a ficha do serviço e vale exatamente como escrita, sem fator de consumo. Usada como item da ficha do serviço, segue o fator, menos nos itens contados em unidades. Não é vendida, não tem saldo e não pode ser excluída enquanto estiver em uso. Exemplo: LAVAGEM-HATCH-PEQUENO com 800 ml de shampoo diluído, 1 sachê perfumado e 10 g de cera.'),
 ('RN36','Avaliação das metas','Na meta: alcançou o esperado. Perto: pelo menos 90% dele. Fora: menos que isso. Tempo e gasto têm teto. O que se acumula no mês é cobrado em proporção aos dias abertos já completos. Médias e porcentagens com menos de 5 casos não são avaliadas. A meta de gasto com produtos é a mesma das fichas e do painel Hoje.'),
-('RN37','Por onde começar','O sistema aponta até três indicadores fora da meta cujas causas estão em ordem, começando pelo que influencia mais indicadores também fora. A relação de causa é uma hipótese de gestão, e não uma prova.')]
+('RN37','Por onde começar','O sistema aponta até três indicadores fora da meta cujas causas estão em ordem, começando pelo que influencia mais indicadores também fora. A relação de causa é uma hipótese de gestão, e não uma prova.'),
+('RN38','Cobrança por Pix','O código segue o padrão do Banco Central (Pix estático), com o valor travado, e vale para a parte que está sendo cobrada, até o saldo. A chave é conferida conforme o tipo, e só o administrador a troca. O sistema não recebe aviso do banco: mostrar ou enviar o código não registra pagamento.')]
 RNF=[
 ('RNF01','Uso no celular','Toda a operação do dia deve caber em uma tela de 390 pontos de largura, com botões grandes e sem rolagem lateral.','Todas as telas abertas em 390 e 1.366 pontos no Firefox'),
 ('RNF02','Tolerância a falhas','Cada gravação ocorre por inteiro ou não ocorre.','Testes automáticos com recusa no meio da operação'),

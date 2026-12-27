@@ -162,6 +162,7 @@ public interface IGaragemApi
     [Get("/catalogo")] Task<IReadOnlyList<ItemCatalogo>> CatalogoAsync(long? categoriaVeiculoId, CancellationToken ct);
     [Get("/vendas")] Task<Pagina<VendaResumo>> VendasAsync(string? busca, StatusVenda? status, [Query(Format = "yyyy-MM-dd")] DateOnly? de, [Query(Format = "yyyy-MM-dd")] DateOnly? ate, int pagina, CancellationToken ct);
     [Get("/vendas/{id}")] Task<VendaDto> VendaAsync(long id, CancellationToken ct);
+    [Get("/vendas/{id}/pix")] Task<PixCobranca> PixAsync(long id, decimal? valor, CancellationToken ct);
     [Post("/vendas")] Task<long> AbrirVendaAsync([Body] AbrirVendaBalcao comando, CancellationToken ct);
     [Post("/vendas/{id}/itens")] Task LancarItensAsync(long id, [Body] LancarItens comando, CancellationToken ct);
     [Put("/vendas/{id}/itens/{itemId}/quantidade")] Task AlterarQuantidadeAsync(long id, long itemId, [Body] decimal quantidade, CancellationToken ct);

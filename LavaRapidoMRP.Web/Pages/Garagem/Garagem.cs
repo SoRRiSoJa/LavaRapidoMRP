@@ -121,6 +121,8 @@ public sealed class AtendimentoModel(ILavaRapidoMRPApi api) : PaginaBase(api)
     public IReadOnlyList<BoxDto> BoxesLivres { get; private set; } = [];
     public bool CaixaAberto { get; private set; }
     public string Loja { get; private set; } = "";
+    /// <summary>Copia e cola do saldo, para a cobrança de quem levou o carro sem pagar.</summary>
+    public PixCobranca? Pix { get; private set; }
 
     private string Aqui => $"/Garagem/Atendimento/{Id}";
 
@@ -133,7 +135,17 @@ public sealed class AtendimentoModel(ILavaRapidoMRPApi api) : PaginaBase(api)
         BoxesLivres = [.. garagem.Boxes.Where(b => b.Ativo && !ocupados.Contains(b.Id))];
         CaixaAberto = garagem.CaixaAberto;
         Meios = [.. (await Api.MeiosAsync(ct)).Where(m => m.Ativo)];
-        Loja = (await Api.ParametrosAsync(ct)).NomeFantasia;
+        var casa = await Api.ParametrosAsync(ct);
+        Loja = casa.NomeFantasia;
+        if (casa.PixChave is not null && Venda.Venda.Etapa == EtapaServico.ENTREGUE && Venda.Saldo > 0) Pix = await Api.PixAsync(Id, null, ct);
+    }
+
+    /// <summary>O quadro do Pix dentro do recebimento, no valor que está sendo cobrado.</summary>
+    public async Task<IActionResult> OnGetPixAsync(decimal? valor, CancellationToken ct)
+    {
+        var pix = await Tentar(Api.PixAsync(Id, valor, ct));
+        if (!pix.Sucesso) return Partial("_Pix", new PixVista(null, null, null, null, pix.Erro!.Mensagem));
+        return Partial("_Pix", PixVista.De(await Api.VendaAsync(Id, ct), await Api.ParametrosAsync(ct), pix.Valor));
     }
 
     public async Task<IActionResult> OnPostIniciarAsync(long boxId, CancellationToken ct) => Concluir(await Tentar(Api.IniciarServicoAsync(Id, new IniciarServico(Id, boxId), ct)), "Serviço iniciado.", Aqui);
@@ -178,11 +190,16 @@ public sealed class ReciboModel(ILavaRapidoMRPApi api) : PaginaBase(api)
 {
     public VendaDto Venda { get; private set; } = null!;
     public ParametrosDto Casa { get; private set; } = null!;
+    public PixVista? Pix { get; private set; }
+    public string? Zap { get; private set; }
 
     public async Task OnGetAsync(long id, CancellationToken ct)
     {
         Venda = await Api.VendaAsync(id, ct);
         Casa = await Api.ParametrosAsync(ct);
+        if (Venda.Venda.Status == StatusVenda.CANCELADA) return;
+        if (Casa.PixChave is not null && Venda.Venda.Status == StatusVenda.ABERTA && Venda.Saldo > 0) Pix = PixVista.De(Venda, Casa, await Api.PixAsync(id, null, ct));
+        else Zap = Formatos.WhatsApp(Venda.Venda.Celular, Recibo.Texto(Venda, Casa, null));
     }
 }
 

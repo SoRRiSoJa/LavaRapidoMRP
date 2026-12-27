@@ -111,7 +111,7 @@ public sealed partial class TelasTests
             ["/Caixa/Index"] = ["/Caixa", $"/Caixa/{await Id("caixa", "status <> 'ABERTO'")}"],
             ["/Garagem/Entrada"] = ["/Garagem/Entrada", "/Garagem/Entrada?placa=NOV1A23", "/Garagem/Entrada?placa=NOV1A23&lida=NOV1A23&confianca=70", "/Garagem/Entrada?placa=TEL0A50", "/Garagem/Entrada?semPlaca=true",
                 $"/Garagem/Entrada?agendamento={agendamentos[4]}", $"/Garagem/Entrada?placa={await api.SqlAsync<string>("select placa from veiculo v where placa is not null and not exists (select 1 from venda x where x.veiculo_id = v.id and x.status = 'ABERTA') order by id limit 1")}"],
-            ["/Garagem/Atendimento"] = [.. vendas.Select(v => $"/Garagem/Atendimento/{v}")],
+            ["/Garagem/Atendimento"] = [.. vendas.Select(v => $"/Garagem/Atendimento/{v}"), $"/Garagem/Atendimento/{balcao}?handler=Pix&valor=1.00", $"/Garagem/Atendimento/{balcao}?handler=Pix&valor=99999"],
             ["/Garagem/Recibo"] = [.. vendas.Select(v => $"/Garagem/Recibo/{v}")],
             ["/Agenda/Index"] = ["/Agenda", $"/Agenda?dia={dia:yyyy-MM-dd}"],
             ["/Agenda/Novo"] = ["/Agenda/Novo", $"/Agenda/Novo?dia={dia:yyyy-MM-dd}"],

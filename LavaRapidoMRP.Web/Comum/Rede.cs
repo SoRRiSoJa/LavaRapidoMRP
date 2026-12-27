@@ -12,6 +12,14 @@ public sealed class RedeOpcoes
 
     public string EnderecoPara(HttpRequest pedido) => string.IsNullOrWhiteSpace(Url) ? $"{pedido.Scheme}://{pedido.Host}" : Url.TrimEnd('/');
 
+    /// <summary>Imagem PNG, para baixar e anexar em uma conversa.</summary>
+    public static string QrPng(string texto)
+    {
+        using var gerador = new QRCodeGenerator();
+        using var dados = gerador.CreateQrCode(texto, QRCodeGenerator.ECCLevel.M);
+        return "data:image/png;base64," + Convert.ToBase64String(new PngByteQRCode(dados).GetGraphic(10));
+    }
+
     public static string Qr(string texto)
     {
         using var gerador = new QRCodeGenerator();

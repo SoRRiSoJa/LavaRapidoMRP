@@ -301,6 +301,49 @@ public sealed class ApiTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Forbidden, (await atendente.ChamarAsync(Get, "relatorios/bsc")).StatusCode);
     }
 
+    // ------------------------------------------------------------ Pix
+    [Fact]
+    public async Task Pix_cobra_o_que_falta_e_so_o_administrador_troca_a_chave()
+    {
+        const string casa = "update parametros_sistema set pix_tipo = {0}, pix_chave = {1}, pix_nome = {2} returning id::int";
+        var agua = await ProdutoAsync("M003");
+        var venda = await BalcaoAsync(new ItemPedido(agua, 2));
+        var total = (await VendaAsync(venda)).Total;
+        await api.SqlAsync<int>(string.Format(System.Globalization.CultureInfo.InvariantCulture, casa, "null", "null", "null"));
+        try
+        {
+            Assert.EndsWith("pix_sem_chave", await Http.FalharAsync(Get, $"vendas/{venda}/pix"));
+
+            var dados = System.Text.Json.Nodes.JsonNode.Parse(await (await Http.ChamarAsync(Get, "parametros")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken))!;
+            async Task<HttpResponseMessage> Salvar(HttpClient quem, string? tipo, string? chave)
+            {
+                (dados["pixTipo"], dados["pixChave"], dados["pixNome"]) = (tipo, chave, "João da Lavagem");
+                return await quem.ChamarAsync(Put, "parametros", dados);
+            }
+            Assert.False((await Salvar(Http, "CPF", "111.111.111-11")).IsSuccessStatusCode);
+            Assert.False((await Salvar(Http, null, "loja@exemplo.com")).IsSuccessStatusCode);
+            Assert.False((await Salvar(Http, "EMAIL", null)).IsSuccessStatusCode);
+            using var atendente = await api.CriarUsuarioAsync(NivelAcesso.ATENDENTE);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Salvar(atendente, "CELULAR", "(18) 99999-1234")).StatusCode);
+            Assert.True((await Salvar(Http, "CELULAR", "(18) 99999-1234")).IsSuccessStatusCode);
+
+            var pix = await atendente.ObterAsync<PixCobranca>($"vendas/{venda}/pix");
+            Assert.Equal((total, "+5518999991234", "Joao da Lavagem"), (pix.Valor, pix.Chave, pix.Recebedor));
+            Assert.Contains("0114+5518999991234", pix.CopiaECola);
+            Assert.Equal(1, (await Http.ObterAsync<PixCobranca>($"vendas/{venda}/pix?valor=1")).Valor);
+            Assert.EndsWith("pix_valor", await Http.FalharAsync(Get, $"vendas/{venda}/pix?valor=99999"));
+            Assert.EndsWith("pix_valor", await Http.FalharAsync(Get, $"vendas/{venda}/pix?valor=0"));
+
+            // Mostrar o código não registra pagamento; o que já foi recebido sai da cobrança.
+            Assert.Equal(0, (await VendaAsync(venda)).Recebido);
+            await PagarAsync(venda, 1);
+            Assert.Equal(total - 1, (await Http.ObterAsync<PixCobranca>($"vendas/{venda}/pix")).Valor);
+            await PagarAsync(venda);
+            Assert.EndsWith("pix_sem_saldo", await Http.FalharAsync(Get, $"vendas/{venda}/pix"));
+        }
+        finally { await api.SqlAsync<int>(string.Format(System.Globalization.CultureInfo.InvariantCulture, casa, "'ALEATORIA'", "'123e4567-e12b-12d1-a456-426655440000'", "null")); }
+    }
+
     // ------------------------------------------------------------ pré-preparo e fichas
     [Fact]
     public async Task Ficha_com_nome_serve_a_varios_servicos_e_baixa_a_quantidade_exata_no_lancamento()

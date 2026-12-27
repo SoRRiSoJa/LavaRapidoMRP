@@ -6,6 +6,7 @@ public enum NivelAcesso { ADMINISTRADOR, ATENDENTE }
 public enum TipoProduto { INSUMO, MERCADORIA, PRE_PREPARO, SERVICO, COMBO, FICHA }
 public enum SituacaoTributaria { NAO_INCIDENTE, SERVICO, SUBSTITUICAO_TRIBUTARIA, ISENTO, TRIBUTADO }
 public enum TipoMeioPagamento { DINHEIRO, PIX, CARTAO_DEBITO, CARTAO_CREDITO, CHEQUE }
+public enum TipoChavePix { CPF, CNPJ, CELULAR, EMAIL, ALEATORIA }
 public enum TipoTitulo { PAGAR, RECEBER }
 public enum StatusTitulo { ABERTO, QUITADO, CANCELADO }
 public enum TipoVeiculo { CARRO, MOTO, CAMINHONETE, VAN, CAMINHAO, OUTRO }

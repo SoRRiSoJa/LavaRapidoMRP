@@ -9,7 +9,7 @@
     var texto = v.Etapa switch
     {
         EtapaServico.PRONTO => $"Olá, {primeiro}! Seu {v.Modelo} está pronto aqui na {Model.Loja}.{(d.Saldo > 0 ? $" O total ficou em {d.Saldo.Moeda()}." : "")}",
-        EtapaServico.ENTREGUE => $"Olá, {primeiro}! Ficou em aberto {d.Saldo.Moeda()} do seu {v.Modelo} na {Model.Loja}. Pode acertar por Pix?",
+        EtapaServico.ENTREGUE => $"Olá, {primeiro}! Ficou em aberto {d.Saldo.Moeda()} do seu {v.Modelo} na {Model.Loja}. Pode acertar por Pix?{(Model.Pix is { } px ? $" É só copiar o código abaixo e colar no aplicativo do seu banco.\n\n{px.CopiaECola}" : "")}",
         _ => $"Olá, {primeiro}! Aqui é da {Model.Loja}, sobre o seu {v.Modelo}."
     };
     var zap = Formatos.WhatsApp(v.Celular, texto);

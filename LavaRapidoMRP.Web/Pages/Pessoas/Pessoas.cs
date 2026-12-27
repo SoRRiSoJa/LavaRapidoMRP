@@ -251,6 +251,7 @@ public sealed class ParametrosModel(ILavaRapidoMRPApi api) : PaginaBase(api)
 {
     [BindProperty] public ParametrosDto Dados { get; set; } = new();
     public byte[]? LogoAtual { get; private set; }
+    public List<SelectListItem> TiposPix { get; } = OpcoesEnum<TipoChavePix>();
     public List<SelectListItem> Estados { get; private set; } = [];
     public List<SelectListItem> Cidades { get; private set; } = [];
 

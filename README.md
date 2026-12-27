@@ -16,6 +16,7 @@ Sistema de gestão para lava-rápido e estética automotiva. Feito para quem toc
 - **Entrada pela placa.** Fotografe ou digite. O sistema reconhece o carro, o dono e as visitas anteriores.
 - **Clientes e veículos.** Um cliente com vários carros, um carro com vários clientes. Carro, moto, SUV, caminhonete, van, caminhão ou o tipo que você criar.
 - **Preço e tempo por tipo de veículo**, calculados a partir de um preço base.
+- **Pix no recibo.** QR Code e copia e cola com o valor, na tela, no papel ou no WhatsApp do cliente.
 - **Garagem.** Quem está na fila, no box e pronto, com a hora prometida e o aviso pelo WhatsApp já escrito.
 - **Agenda.** Mostra só os horários em que o serviço cabe.
 - **Leva e traz.** Preço por distância, tempo, movimento do dia e frequência do cliente, a partir do seu mínimo.
@@ -120,7 +121,7 @@ Fichas técnicas e estoque podem esperar. Sem eles, o serviço é vendido e só 
 | [Guia de uso](docs/guia-de-uso.md) | Quem usa |
 | [Instalação detalhada](docs/instalacao.md) | Quem instala |
 | [LGPD](docs/lgpd.md) | Quem responde pela casa |
-| [ERS 1.2, em PDF](docs/ers/ERS-LavaRapidoMRP-1.2.pdf) | Requisitos, regras, telas e dicionário de dados |
+| [ERS 1.3, em PDF](docs/ers/ERS-LavaRapidoMRP-1.3.pdf) | Requisitos, regras, telas e dicionário de dados |
 | [Arquitetura](docs/arquitetura.md), [modelo de dados](docs/modelo-de-dados.md), [rastreabilidade](docs/rastreabilidade.md) | Quem desenvolve |
 | [CLAUDE.md](CLAUDE.md) | Plano, decisões e convenções |
 

@@ -3,7 +3,7 @@
 @{
     var d = Model.Venda; var v = d.Venda; var c = Model.Casa; ViewData["Title"] = $"Recibo {v.Id}";
 }
-<header class="cabecalho nao-imprimir"><div><p class="volta"><a href="/Garagem/Atendimento/@v.Id">Atendimento</a></p><h1>Recibo</h1></div><button type="button" class="botao principal" data-imprimir>Imprimir</button></header>
+<header class="cabecalho nao-imprimir"><div><p class="volta"><a href="/Garagem/Atendimento/@v.Id">Atendimento</a></p><h1>Recibo</h1></div><div class="acoes">@if (Model.Zap is not null) { <a class="botao zap" href="@Model.Zap" target="_blank" rel="noopener">@Icones.Svg("message-circle")Enviar pelo WhatsApp</a> }<button type="button" class="botao principal" data-imprimir>Imprimir</button></div></header>
 <article class="cupom">
     <h2>@c.NomeFantasia</h2>
     <p>@c.Endereco @c.Numero @c.Bairro @(c.Cnpj is null ? "" : $"CNPJ {Formatos.MascararDocumento(c.Cnpj)}")</p>
@@ -14,5 +14,6 @@
             <tr><th colspan="2">Total</th><td class="n">@d.Total.Moeda()</td></tr>
             @foreach (var p in d.Pagamentos) { <tr><td colspan="2">@p.MeioPagamento</td><td class="n">@p.Valor.Moeda()</td></tr> }
             @if (d.Saldo > 0 && v.Status == StatusVenda.ABERTA) { <tr><th colspan="2">A pagar</th><td class="n">@d.Saldo.Moeda()</td></tr> }</tfoot></table>
+    @if (Model.Pix is not null) { <partial name="_Pix" model="Model.Pix" /> }
     <p>@(v.Status switch { StatusVenda.CANCELADA => "Cancelado. ", StatusVenda.FECHADA => $"Encerrado em {v.FechadaEm!.Value.DataHora()}. ", _ => "" })Não é documento fiscal.</p>
 </article>

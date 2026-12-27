@@ -28,7 +28,7 @@ A placa, ligada a uma pessoa, é dado pessoal. Vendas, títulos e notas continua
 | Serviço | Recebe | Quando |
 |---|---|---|
 | AwesomeAPI | Só o CEP | Ao preencher um endereço |
-| WhatsApp | Telefone do cliente e a mensagem | Quando a casa toca no botão de aviso |
+| WhatsApp | Telefone do cliente e a mensagem. No recibo, ela leva nome, carro, placa, serviços e valores | Quando a casa toca no botão de aviso ou de enviar o recibo |
 | Google Maps | Endereço da corrida | Quando alguém toca em **Rota** |
 
 Alguns desses serviços ficam fora do Brasil. Peça ao advogado que avalie a transferência internacional.

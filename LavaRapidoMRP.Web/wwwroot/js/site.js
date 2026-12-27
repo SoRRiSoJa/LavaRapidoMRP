@@ -462,9 +462,41 @@ if (pagamento) {
         $("[data-parcelas-campo]").hidden = max < 2;
         if (parcelas.length !== max) parcelas.replaceChildren(...Array.from({ length: max }, (_, n) => new Option(n ? `${n + 1} vezes` : "À vista", n + 1)));
     };
-    pagamento.addEventListener("input", atualizar);
+    // O QR Code acompanha o valor digitado; só a última resposta vale.
+    const quadro = $("[data-pix-quadro]", pagamento);
+    let mostrado = null, espera;
+    const pix = () => {
+        const cobrar = ler($("#pg-valor").value), ativo = !!$("[name=meioId]:checked", pagamento)?.dataset.pix && cobrar > 0 && cobrar <= saldo;
+        const pedido = ativo ? cobrar.toFixed(2) : null;
+        if (pedido === mostrado) return;
+        mostrado = pedido;
+        clearTimeout(espera);
+        quadro.hidden = !ativo;
+        quadro.replaceChildren();
+        if (!ativo) return;
+        espera = setTimeout(async () => {
+            let html = null;
+            try { const r = await fetch(`${quadro.dataset.pixQuadro}&valor=${pedido}`); if (r.ok && !r.redirected) html = await r.text(); } catch { /* sem rede: mostra o aviso */ }
+            if (mostrado !== pedido) return;
+            if (html === null) { quadro.textContent = "Não foi possível montar o QR Code. Confira a conexão e escolha o Pix de novo."; mostrado = null; } else quadro.innerHTML = html;
+        }, 300);
+    };
+    pagamento.addEventListener("input", () => { atualizar(); pix(); });
     atualizar();
+    pix();
 }
+
+/* Copiar. Sem HTTPS, que é o caso na rede da loja, o navegador só aceita o jeito antigo. */
+document.addEventListener("click", async e => {
+    const b = e.target.closest("[data-copiar]");
+    if (!b) return;
+    const campo = document.getElementById(b.dataset.copiar);
+    let ok = false;
+    try { await navigator.clipboard.writeText(campo.value); ok = true; }
+    catch { campo.focus(); campo.select(); ok = document.execCommand("copy"); }
+    b.textContent = ok ? "Copiado" : "Selecione e copie";
+    setTimeout(() => b.textContent = "Copiar código", 2500);
+});
 
 /* Corrida que não deu certo */
 document.addEventListener("click", e => {

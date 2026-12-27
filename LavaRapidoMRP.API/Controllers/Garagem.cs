@@ -69,6 +69,8 @@ public sealed class AtendimentosController(ISender m) : ApiController(m)
     [HttpGet("vendas")] public Task<ActionResult<Pagina<VendaResumo>>> Listar(string? busca, StatusVenda? status, DateOnly? de, DateOnly? ate, CancellationToken ct, int pagina = 1, int tamanho = 50) =>
         Enviar(new ListarVendas(new FiltroVenda(busca, status, de, ate), Pagina(pagina, tamanho)), ct);
     [HttpGet("vendas/{id:long}")] public Task<ActionResult<VendaDto>> Obter(long id, CancellationToken ct) => Enviar(new ObterVenda(id), ct);
+    /// <summary>Copia e cola do Pix com o valor travado. Não registra o pagamento.</summary>
+    [HttpGet("vendas/{id:long}/pix")] public Task<ActionResult<PixCobranca>> Pix(long id, decimal? valor, CancellationToken ct) => Enviar(new ObterPix(id, valor), ct);
     /// <summary>Venda de mercadoria sem carro. Sem cliente, responde 422 com o código <c>cliente_obrigatorio</c>.</summary>
     [HttpPost("vendas")] public Task<ActionResult<long>> Abrir(AbrirVendaBalcao c, CancellationToken ct) => Enviar(c, ct);
 

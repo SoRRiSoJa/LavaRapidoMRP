@@ -61,6 +61,7 @@ public static class Formatos
         NivelAcesso.ADMINISTRADOR => "Administrador", NivelAcesso.ATENDENTE => "Atendente",
         TipoMeioPagamento.DINHEIRO => "Dinheiro", TipoMeioPagamento.PIX => "Pix ou transferência", TipoMeioPagamento.CARTAO_DEBITO => "Cartão de débito",
         TipoMeioPagamento.CARTAO_CREDITO => "Cartão de crédito", TipoMeioPagamento.CHEQUE => "Cheque",
+        TipoChavePix.CPF => "CPF", TipoChavePix.CNPJ => "CNPJ", TipoChavePix.CELULAR => "Celular", TipoChavePix.EMAIL => "E-mail", TipoChavePix.ALEATORIA => "Chave aleatória",
         SituacaoTributaria.NAO_INCIDENTE => "Não incidente", SituacaoTributaria.SERVICO => "Serviço", SituacaoTributaria.SUBSTITUICAO_TRIBUTARIA => "Substituição tributária",
         SituacaoTributaria.ISENTO => "Isento", SituacaoTributaria.TRIBUTADO => "Tributado",
         StatusTitulo.ABERTO => "Em aberto", StatusTitulo.QUITADO => "Quitado", StatusTitulo.CANCELADO => "Cancelado",
