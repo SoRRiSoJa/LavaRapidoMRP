@@ -69,7 +69,7 @@ public static class CalculadoraLevaTraz
         var corridas = Corridas(modo);
         // Cada corrida é uma ida e uma volta, com o carro do cliente em um dos trechos.
         var km = distanciaKm * 2 * corridas;
-        var minutos = (int)Math.Ceiling(km / r.Velocidade * 60);
+        var minutos = (int)Math.Ceiling(km * 60 / r.Velocidade);
         var valorBase = Dinheiro.Arredondar(km * r.ValorKm + minutos * r.ValorMinuto);
         var volume = ocupacaoDia >= r.OcupacaoAlta ? r.AcrescimoAlta : ocupacaoDia <= r.OcupacaoBaixa ? -r.DescontoBaixa : 0;
         var frequencia = Math.Min(visitas * r.DescontoVisita, r.DescontoVisitaMax);
