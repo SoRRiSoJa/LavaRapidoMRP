@@ -217,6 +217,8 @@ public interface IPrivacidadeApi
 public interface IRelatoriosApi
 {
     [Get("/relatorios/leva-e-traz")] Task<RelatorioLevaTrazDto> RelatorioLevaTrazAsync([Query(Format = "yyyy-MM-dd")] DateOnly? de, [Query(Format = "yyyy-MM-dd")] DateOnly? ate, CancellationToken ct);
+    [Get("/relatorios/bsc")] Task<PainelBsc> BscAsync([Query(Format = "yyyy-MM-dd")] DateOnly? mes, CancellationToken ct);
+    [Put("/relatorios/bsc/metas")] Task SalvarMetasAsync([Body] SalvarMetas comando, CancellationToken ct);
     [Get("/relatorios/painel")] Task<Painel> PainelAsync(PeriodoPainel periodo, CancellationToken ct);
     [Get("/relatorios/faturamento")] Task<IReadOnlyList<FaturamentoDia>> FaturamentoAsync([Query(Format = "yyyy-MM-dd")] DateOnly? de, [Query(Format = "yyyy-MM-dd")] DateOnly? ate, CancellationToken ct);
     [Get("/relatorios/ranking")] Task<IReadOnlyList<RankingProduto>> RankingAsync([Query(Format = "yyyy-MM-dd")] DateOnly? de, [Query(Format = "yyyy-MM-dd")] DateOnly? ate, OrdemRanking ordem, CancellationToken ct);

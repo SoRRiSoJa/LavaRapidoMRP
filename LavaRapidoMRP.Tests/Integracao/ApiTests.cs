@@ -1,3 +1,4 @@
+using LavaRapidoMRP.Domain.Indicadores;
 using System.Net;
 using System.Net.Http.Json;
 using LavaRapidoMRP.Application.Cadastros;
@@ -262,6 +263,42 @@ public sealed class ApiTests(ApiFixture api)
         var venda = await Http.EnviarAsync<long>(Post, "check-ins", corpo with { Itens = [new(combo.ProdutoId, 1, null, [.. escolhas.Select(e => e.ProdutoId)])] });
         Assert.Equal(combo.PrecoVenda + escolhas.Sum(e => e.ValorAdicional), (await VendaAsync(venda)).Total);
         await Http.EnviarAsync<Nada>(Post, $"vendas/{venda}/cancelar", new CancelarVenda(venda, "Teste"));
+    }
+
+    // ------------------------------------------------------------ painel BSC
+    [Fact]
+    public async Task Bsc_mede_o_mes_guarda_metas_e_recusa_meta_impossivel()
+    {
+        Task<PainelBsc> Painel() => Http.ObterAsync<PainelBsc>("relatorios/bsc");
+        decimal? De(PainelBsc p, Indicador i) => p.Itens.Single(x => x.Indicador == i).Valor;
+        decimal? Meta(PainelBsc p, Indicador i) => p.Itens.Single(x => x.Indicador == i).Meta;
+        Task<Nada> Salvar(params MetaIndicador[] m) => Http.EnviarAsync<Nada>(Put, "relatorios/bsc/metas", new SalvarMetas(m));
+
+        var venda = await EntradaAsync(new ItemPedido(await ProdutoAsync("S001")));
+        await Http.EnviarAsync<Nada>(Post, $"vendas/{venda}/iniciar", new IniciarServico(venda, await BoxLivreAsync()));
+        await Http.EnviarAsync<Nada>(Post, $"vendas/{venda}/concluir");
+        await Http.EnviarAsync<Nada>(Post, $"vendas/{venda}/entregar");
+        var antes = await Painel();
+        Assert.True((await PagarAsync(venda)).Encerrada);
+        var depois = await Painel();
+        Assert.Equal(12, depois.Itens.Count);
+        Assert.Equal((De(antes, Indicador.FATURAMENTO) ?? 0) + (await VendaAsync(venda)).Total, De(depois, Indicador.FATURAMENTO));
+        Assert.Equal((De(antes, Indicador.CLIENTES_NOVOS) ?? 0) + 1, De(depois, Indicador.CLIENTES_NOVOS));
+
+        var gasto = Meta(antes, Indicador.GASTO_PRODUTOS);
+        await Salvar(new(Indicador.TICKET, 90), new(Indicador.EXTRAS, null), new(Indicador.GASTO_PRODUTOS, 12));
+        var p = await Painel();
+        Assert.Equal((90m, null, 12m), (Meta(p, Indicador.TICKET), Meta(p, Indicador.EXTRAS), Meta(p, Indicador.GASTO_PRODUTOS)));
+        // A meta de gasto é uma só no sistema.
+        Assert.Equal(12, (await Http.ObterAsync<ParametrosDto>("parametros")).InsumosAlvo);
+        await Http.FalharAsync(Put, "relatorios/bsc/metas", new SalvarMetas([new(Indicador.RETORNO, 120)]));
+        await Http.FalharAsync(Put, "relatorios/bsc/metas", new SalvarMetas([new(Indicador.TICKET, -1)]));
+        await Http.FalharAsync(Put, "relatorios/bsc/metas", new SalvarMetas([new(Indicador.GASTO_PRODUTOS, null)]));
+        await Salvar(new(Indicador.TICKET, Meta(antes, Indicador.TICKET)), new(Indicador.EXTRAS, Meta(antes, Indicador.EXTRAS)), new(Indicador.GASTO_PRODUTOS, gasto));
+
+        Assert.False((await Http.ChamarAsync(Get, $"relatorios/bsc?mes={Hoje.AddMonths(2):yyyy-MM-dd}")).IsSuccessStatusCode);
+        using var atendente = await api.CriarUsuarioAsync(NivelAcesso.ATENDENTE);
+        Assert.Equal(HttpStatusCode.Forbidden, (await atendente.ChamarAsync(Get, "relatorios/bsc")).StatusCode);
     }
 
     // ------------------------------------------------------------ pré-preparo e fichas

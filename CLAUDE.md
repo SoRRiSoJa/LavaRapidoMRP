@@ -22,7 +22,7 @@ Gestão para lava-rápido e estética automotiva, em C#/.NET 11. Nasceu do CashF
 - **Cadastros** RF_B1 a B12: fornecedores, clientes, motoristas, contas, formas de pagamento, produtos, grupos, tipos de veículo, veículos, boxes, usuários e estabelecimento
 - **Entrada e garagem** RF_F9 a F16 · **Agenda** RF_F17 a F19 · **Caixa** RF_F20, F21 · **Leva e traz** RF_F22 a F24, F27
 - **Serviços** RF_F5 a F7, F31, F34 · **Estoque e compras** RF_F8, F25, F26, F30 · **Financeiro** RF_F1 a F4, F28, F29
-- **Acesso, celular e LGPD** RF_F32, F33, F44, F45 · **Saídas** RF_S1 a S12, com o painel Hoje em S9
+- **Acesso, celular e LGPD** RF_F32, F33, F44, F45 · **Saídas** RF_S1 a S13, com o painel Hoje em S9 e o BSC em S13
 - **Adiado** RF_F40 a F43: nota de serviço, máquina de cartão, conciliação bancária e agendamento pelo cliente
 - **Sem SEFAZ**: a NF-e entra só pelo XML enviado pela pessoa
 
@@ -48,6 +48,8 @@ A baixa é no lançamento (confirmado pelo dono em 27/12/2026). Cancelar na fila
 **NF-e XML.** Guardado em `nfe_importacao` (chave única). Na confirmação, os valores fiscais são **relidos do XML**; da pessoa vêm só vínculo, conversão e recebido.
 
 **Painel.** A comparação recua semanas inteiras e para na mesma hora; sem histórico completo, não compara. Tempos ignoram serviço com menos de 3 minutos.
+
+**Painel BSC.** Hoje é operação; BSC é o mês contra a meta. Indicadores, sentido e causas ficam em `Domain/Indicadores/Bsc.cs`; textos, em `Web/Pages/Bsc`. O que acumula é cobrado pelos dias abertos completos. Só entra indicador que não peça digitação extra. A meta de gasto é `parametros_sistema.insumos_alvo`.
 
 **Dados pessoais (`docs/lgpd.md`).** Campo pessoal novo só com finalidade; entra também em `ExportarAsync` e `AnonimizarAsync`. Endereço de corrida some em 180 dias. Eliminar anonimiza e preserva a venda.
 

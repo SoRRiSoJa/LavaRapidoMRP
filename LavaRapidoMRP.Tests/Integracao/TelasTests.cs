@@ -106,6 +106,7 @@ public sealed partial class TelasTests
         var exemplos = new Dictionary<string, string[]>
         {
             ["/Index"] = ["/", "/?periodo=SETE_DIAS", "/?periodo=QUATRO_SEMANAS"],
+            ["/Bsc/Index"] = ["/Bsc", $"/Bsc?mes={DateOnly.FromDateTime(DateTime.UtcNow).AddMonths(-1):yyyy-MM-dd}"],
             ["/Apoio"] = ["/Apoio?handler=Cidades&uf=SP", $"/Apoio?handler=Catalogo&categoria={categoria}", "/Apoio?handler=Clientes&busca=Agenda", "/Apoio?handler=Cep&cep=19010000"],
             ["/Caixa/Index"] = ["/Caixa", $"/Caixa/{await Id("caixa", "status <> 'ABERTO'")}"],
             ["/Garagem/Entrada"] = ["/Garagem/Entrada", "/Garagem/Entrada?placa=NOV1A23", "/Garagem/Entrada?placa=NOV1A23&lida=NOV1A23&confianca=70", "/Garagem/Entrada?placa=TEL0A50", "/Garagem/Entrada?semPlaca=true",

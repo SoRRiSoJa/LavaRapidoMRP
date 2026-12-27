@@ -1,0 +1,22 @@
+@page
+@model MetasModel
+@{ ViewData["Title"] = "Definir metas"; var itens = Model.Painel.Itens.ToDictionary(i => i.Indicador); string T(decimal? v) => v?.ToString("0.##", Formatos.Br) ?? ""; }
+<header class="cabecalho"><div><h1>Definir metas</h1><p>Aonde você quer chegar em um mês. Comece por três ou quatro; o que ficar em branco aparece no painel sem cobrança.</p></div></header>
+<form method="post" class="formulario"><partial name="_Erros" />
+    @{ var k = 0; }
+    @foreach (var (perspectiva, titulo, pergunta) in TextosBsc.Perspectivas)
+    {
+        <section class="bloco"><div><h2>@titulo</h2><p class="legenda">@pergunta</p></div><div class="campos">
+            @foreach (var i in Model.Painel.Itens.Where(i => i.Perspectiva == perspectiva))
+            {
+                var n = k++; var t = TextosBsc.De(i.Indicador); var valor = Model.Metas.Find(m => m.Indicador == i.Indicador)?.Valor;
+                var anterior = i.Historico.SkipLast(1).LastOrDefault(h => h.Valor is not null);
+                <div class="campo"><label for="m@(n)">@t.Nome (@(i.MenorMelhor ? "até, em " : "")@TextosBsc.Unidade(i.Indicador))</label>
+                    <input type="hidden" name="Metas[@n].Indicador" value="@i.Indicador">
+                    <input id="m@(n)" name="Metas[@n].Valor" value="@T(valor)" inputmode="decimal" required="@(i.Indicador == Indicador.GASTO_PRODUTOS)" aria-describedby="a@(n)">
+                    <small id="a@(n)">@(anterior is null ? "Ainda sem mês anterior para comparar." : $"Em {anterior.Mes.ToString("MMMM", Formatos.Br)}: {TextosBsc.Valor(i.Indicador, anterior.Valor)}.")@if (i.Sugestao is { } s) { <text> Sugestão: @TextosBsc.Valor(i.Indicador, s).</text> }@if (i.Indicador == Indicador.GASTO_PRODUTOS) { <text> É a mesma meta das fichas técnicas.</text> }</small></div>
+            }
+        </div></section>
+    }
+    <p class="legenda">A sugestão é 10% melhor que a média dos seus meses completos. Em contas cobertas, tempo no box e custo conhecido, é 100%.</p>
+    <div class="acoes fixas"><a class="botao" href="/Bsc">Voltar</a><button class="botao principal">Salvar metas</button></div></form>

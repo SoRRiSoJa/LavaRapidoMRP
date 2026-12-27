@@ -1,0 +1,69 @@
+@page
+@model BscModel
+@functions {
+    /// <summary>Seis meses em colunas. A linha é a meta.</summary>
+    private static IHtmlContent Colunas(ItemBsc i)
+    {
+        const int L = 132, A = 44, passo = 22;
+        var maior = Math.Max(i.Historico.Max(p => p.Valor ?? 0), i.Meta ?? 0);
+        if (maior <= 0) return HtmlString.Empty;
+        string N(decimal v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+        var t = TextosBsc.De(i.Indicador);
+        var s = new System.Text.StringBuilder($"<svg class=\"grafico colunas\" viewBox=\"0 0 {L} {A}\" role=\"img\" aria-label=\"{t.Nome}, últimos seis meses\">");
+        for (var k = 0; k < i.Historico.Count; k++)
+        {
+            var p = i.Historico[k];
+            var h = p.Valor is > 0 and { } v ? Math.Max(v / maior * (A - 4), 2) : 0;
+            s.Append($"<g class=\"barra{(k == i.Historico.Count - 1 ? " destaque" : "")}\" data-dica=\"{p.Mes.ToString("MMM yyyy", Formatos.Br)}: {(p.Valor is null ? "poucos dados" : TextosBsc.Valor(i.Indicador, p.Valor))}\"><rect class=\"toque\" x=\"{k * passo}\" y=\"0\" width=\"{passo}\" height=\"{A}\"/>");
+            if (h > 0) s.Append($"<path d=\"M{k * passo + 4} {A}V{N(A - h + Math.Min(h, 3))}q0 -{N(Math.Min(h, 3))} 3 -{N(Math.Min(h, 3))}h8q3 0 3 {N(Math.Min(h, 3))}V{A}z\"/>");
+            s.Append("</g>");
+        }
+        if (i.Meta is > 0 and { } m) s.Append($"<line class=\"habitual\" x1=\"0\" x2=\"{L}\" y1=\"{N(A - m / maior * (A - 4))}\" y2=\"{N(A - m / maior * (A - 4))}\"/>");
+        return new HtmlString(s.Append("</svg>").ToString());
+    }
+}
+@{
+    ViewData["Title"] = "Painel BSC";
+    var p = Model.Painel; var itens = p.Itens.ToDictionary(i => i.Indicador);
+    var nome = p.Mes.ToString("MMMM 'de' yyyy", Formatos.Br);
+    string Url(DateOnly m) => $"/Bsc?mes={m:yyyy-MM-dd}";
+    var avaliados = p.Itens.Count(i => i.Avaliacao.Situacao is SituacaoMeta.NA_META or SituacaoMeta.PERTO or SituacaoMeta.FORA); var naMeta = p.Itens.Count(i => i.Avaliacao.Situacao == SituacaoMeta.NA_META);
+    var semMetas = p.Itens.All(i => i.Meta is null || i.Indicador == Indicador.GASTO_PRODUTOS);
+    string Efeitos(Indicador i) => string.Join(", ", Bsc.Afetados(i).Where(a => itens[a].Avaliacao.Situacao is SituacaoMeta.FORA or SituacaoMeta.PERTO).Select(a => TextosBsc.De(a).Nome.ToLower(Formatos.Br)));
+}
+<header class="cabecalho"><div><h1>Metas de @nome</h1>
+    <p>@if (avaliados > 0) { <text>@naMeta de @avaliados @(avaliados == 1 ? "indicador" : "indicadores") na meta.</text> }@if (p.EmAndamento) { <text> Mês em andamento: @p.DiasPassados de @p.DiasAbertos dias abertos já completos.</text> }</p></div>
+    <nav class="acoes" aria-label="Mês">@if (p.Inicio is { } inicio && inicio < p.Mes) { <a class="botao" href="@Url(p.Mes.AddMonths(-1))">Mês anterior</a> }@if (!p.EmAndamento) { <a class="botao" href="@(p.Mes.AddMonths(1) == new DateOnly(Formatos.Hoje.Year, Formatos.Hoje.Month, 1) ? "/Bsc" : Url(p.Mes.AddMonths(1)))">Mês seguinte</a> }</nav></header>
+@if (semMetas) { <p class="aviso">Defina aonde você quer chegar para o painel dizer o que está bem e o que precisa de atenção. <a href="/Bsc/Metas">Definir metas</a></p> }
+@if (p.PorOndeComecar.Count > 0)
+{
+    <section class="bloco"><h2>Por onde começar</h2>
+        <ol class="comecar">@foreach (var i in p.PorOndeComecar)
+        {
+            var t = TextosBsc.De(i); var x = itens[i]; var efeitos = Efeitos(i);
+            <li><strong>@t.Nome: @TextosBsc.Valor(i, x.Valor), @(x.MenorMelhor ? "acima do limite de" : x.Acumula && p.EmAndamento ? "quando já deviam ser" : "abaixo da meta de") @TextosBsc.Valor(i, x.Avaliacao.Esperado)</strong>
+                <p>@t.Acao@if (efeitos != "") { <text> Pode ajudar também em: @efeitos.</text> } <a href="@t.Url">@t.Link</a></p></li>
+        }</ol></section>
+}
+else if (avaliados > 0 && naMeta == avaliados) { <p class="aviso">Tudo o que tem meta está em dia. Talvez seja hora de <a href="/Bsc/Metas">mirar mais alto</a>.</p> }
+<div class="metades">
+    @foreach (var (perspectiva, titulo, pergunta) in TextosBsc.Perspectivas)
+    {
+        <section class="bloco bsc"><div><h2>@titulo</h2><p class="legenda">@pergunta</p></div>
+            <ul>@foreach (var i in p.Itens.Where(i => i.Perspectiva == perspectiva))
+            {
+                var a = i.Avaliacao;
+                <li><div><h3>@TextosBsc.De(i.Indicador).Nome</h3>
+                        <p class="legenda">@if (i.Meta is null) { <text>Sem meta</text> } else { <text>@(i.MenorMelhor ? "Meta: até" : "Meta:") @TextosBsc.Valor(i.Indicador, i.Meta)</text> }@if (i.Acumula && p.EmAndamento && a.Esperado > 0) { <text>; até ontem, @TextosBsc.Valor(i.Indicador, a.Esperado)</text> }</p></div>
+                    @Colunas(i)
+                    <div class="medida"><strong>@TextosBsc.Valor(i.Indicador, i.Valor)</strong><span class="situacao @a.Situacao.ToString().ToLowerInvariant()">@a.Situacao.Nome()</span></div></li>
+            }</ul></section>
+    }
+</div>
+<details class="bloco"><summary>Como ler este painel</summary>
+    <p>Cada parte sustenta a de cima: quem aprende a trabalhar melhor tem processos melhores, que agradam o cliente, que traz o resultado. <strong>Por onde começar</strong> segue esse caminho e aponta a causa mais provável, não a única.</p>
+    <p>“Perto” é ter alcançado 90% do esperado. As colunas mostram os últimos seis meses, e a linha é a meta de hoje. Faturamento, contas cobertas e clientes novos crescem ao longo do mês; por isso são comparados com a parte da meta que já devia ter vindo.</p>
+    <dl class="contas">@foreach (var i in p.Itens) { var t = TextosBsc.De(i.Indicador); <div><dt>@t.Nome</dt><dd>@t.Conta</dd></div> }</dl></details>
+<details class="bloco"><summary>Números dos seis meses</summary><div class="rolagem"><table class="tabela"><thead><tr><th>Indicador</th>@foreach (var h in p.Itens[0].Historico) { <th class="n">@h.Mes.ToString("MMM yy", Formatos.Br)</th> }<th class="n">Meta</th></tr></thead><tbody>
+    @foreach (var i in p.Itens) { <tr><td>@TextosBsc.De(i.Indicador).Nome</td>@foreach (var h in i.Historico) { <td class="n">@TextosBsc.Valor(i.Indicador, h.Valor)</td> }<td class="n">@TextosBsc.Valor(i.Indicador, i.Meta)</td></tr> }
+</tbody></table></div></details>
