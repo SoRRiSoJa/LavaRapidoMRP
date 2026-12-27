@@ -287,6 +287,12 @@ dialog .acoes { justify-content: flex-end; }
 .situacoes a { padding: .375rem .875rem; border: 1px solid var(--linha-forte); border-radius: 99px; color: var(--tinta-2); font-weight: 500; font-size: .9375rem; text-decoration: none; background: var(--papel); }
 .situacoes a[aria-current] { background: var(--marca-clara); border-color: var(--marca); color: var(--marca-escura); font-weight: 640; }
 .tabela .saida { color: var(--tomate); }
+@media (min-width: 48em) and (max-width: 86em) {
+    .tabela.edicao :is(th, td) { padding-inline: .375rem; }
+    .tabela.edicao td:first-child select { min-width: 9rem; max-width: 11rem; }
+    .tabela.edicao td input { min-width: 4.5rem; }
+    .tabela .proporcao { display: none; }
+}
 /* Conta */
 .cupom { background: var(--papel); border: 1px solid var(--linha); padding: 1.5rem; width: min(24rem, 100%); display: flex; flex-direction: column; gap: .625rem; }
 .cupom table { width: 100%; border-collapse: collapse; }

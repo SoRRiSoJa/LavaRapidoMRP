@@ -9,3 +9,4 @@ logs/
 .env
 # skills locais (instaladas por desenvolvedor)
 .claude/
+docs/ers/fonte/saida/

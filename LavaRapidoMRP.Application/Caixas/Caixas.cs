@@ -108,7 +108,7 @@ public sealed class CaixaHandlers(ICaixaRepository caixas, ITituloRepository tit
 
     public async Task<Resultado<Pagina<CaixaResumo>>> Handle(ListarCaixas q, CancellationToken ct) => await caixas.ListarAsync(q.Pagina, ct);
 
-    /// <summary>RF_F9: encerra o turno anterior, se houver, e abre outro.</summary>
+    /// <summary>RF_F20: encerra o turno anterior, se houver, e abre outro.</summary>
     public async Task<Resultado<long>> Handle(AbrirCaixa c, CancellationToken ct)
     {
         if (await caixas.ContaCaixaAsync(ct) is not { } conta)
@@ -121,7 +121,7 @@ public sealed class CaixaHandlers(ICaixaRepository caixas, ITituloRepository tit
         return await caixas.AbrirAsync(conta.ContaId, c.ValorInicial, ct);
     }
 
-    /// <summary>RF_F10 (suprimento) e RF_F11 (sangria).</summary>
+    /// <summary>RF_F20: suprimento e sangria.</summary>
     public async Task<Resultado<Nada>> Handle(MovimentarCaixa c, CancellationToken ct)
     {
         if (await caixas.AbertoAsync(exclusivo: true, ct) is not { } caixa) return SemCaixa;
