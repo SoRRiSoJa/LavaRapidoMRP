@@ -11,6 +11,9 @@
         <campo asp-for="Dados.Cep" rotulo="CEP" ctl-data-cep="Dados" ctl-inputmode="numeric" ctl-maxlength="9" /><campo asp-for="Dados.Endereco" rotulo="Endereço" /><campo asp-for="Dados.Numero" rotulo="Número" /><campo asp-for="Dados.Complemento" rotulo="Complemento" /><campo asp-for="Dados.Bairro" rotulo="Bairro" />
         <campo asp-for="Dados.Uf" rotulo="Estado" opcoes="Model.Estados" vazio="Escolha" ctl-data-uf="Dados_CidadeId" /><campo asp-for="Dados.CidadeId" rotulo="Cidade" opcoes="Model.Cidades" vazio="Escolha o estado" />
     </div></section>
+    <section class="bloco" id="pix"><h2>Pix</h2><p>Com a chave cadastrada, o recibo ganha o QR Code e o copia e cola, já com o valor. O cliente vê esta chave: se for uma pessoa física, prefira a chave aleatória ao CPF.</p><div class="campos">
+        <campo asp-for="Dados.PixTipo" rotulo="Tipo da chave" opcoes="Model.TiposPix" vazio="Sem Pix no recibo" /><campo asp-for="Dados.PixChave" rotulo="Chave Pix" ctl-maxlength="77" ajuda="Copie do aplicativo do seu banco." /><campo asp-for="Dados.PixNome" rotulo="Nome de quem recebe" ctl-maxlength="25" ajuda="Até 25 letras. Em branco, usa o nome fantasia." />
+    </div></section>
     <section class="bloco"><h2>Custos</h2><div class="campos"><campo asp-for="Dados.CustoHora" rotulo="Quanto vale a sua hora (R$)" obrigatorio="true" ajuda="Entra no custo dos serviços. Some o que você quer tirar no mês e divida pelas horas trabalhadas." /><campo asp-for="Dados.InsumosAlvo" rotulo="Meta de gasto em produtos (%)" obrigatorio="true" ajuda="Quanto do preço do serviço pode ir em shampoo, cera e pano. A ficha técnica avisa quando passar." /></div></section>
     <div class="acoes fixas"><button class="botao principal">Salvar</button></div>
 </form>

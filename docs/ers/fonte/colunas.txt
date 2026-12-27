@@ -274,6 +274,9 @@ parametros_sistema|lt_ocupacao_baixa|integer||NO
 parametros_sistema|lt_desconto_baixa|numeric|5,2|NO
 parametros_sistema|lt_desconto_visita|numeric|5,2|NO
 parametros_sistema|lt_desconto_visita_max|numeric|5,2|NO
+parametros_sistema|pix_tipo|character varying|10|YES
+parametros_sistema|pix_chave|character varying|77|YES
+parametros_sistema|pix_nome|character varying|25|YES
 pessoa|id|bigint||NO
 pessoa|natureza|character|1|NO
 pessoa|nome|character varying|150|NO

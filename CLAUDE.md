@@ -20,7 +20,7 @@ Gestão para lava-rápido e estética automotiva, em C#/.NET 11. Nasceu do CashF
 ## Escopo (códigos da ERS, `docs/ers`)
 
 - **Cadastros** RF_B1 a B12: fornecedores, clientes, motoristas, contas, formas de pagamento, produtos, grupos, tipos de veículo, veículos, boxes, usuários e estabelecimento
-- **Entrada e garagem** RF_F9 a F16 · **Agenda** RF_F17 a F19 · **Caixa** RF_F20, F21 · **Leva e traz** RF_F22 a F24, F27
+- **Entrada e garagem** RF_F9 a F16, F35 · **Agenda** RF_F17 a F19 · **Caixa** RF_F20, F21 · **Leva e traz** RF_F22 a F24, F27
 - **Serviços** RF_F5 a F7, F31, F34 · **Estoque e compras** RF_F8, F25, F26, F30 · **Financeiro** RF_F1 a F4, F28, F29
 - **Acesso, celular e LGPD** RF_F32, F33, F44, F45 · **Saídas** RF_S1 a S13, com o painel Hoje em S9 e o BSC em S13
 - **Adiado** RF_F40 a F43: nota de serviço, máquina de cartão, conciliação bancária e agendamento pelo cliente
@@ -30,6 +30,8 @@ Gestão para lava-rápido e estética automotiva, em C#/.NET 11. Nasceu do CashF
 
 **Venda.** Toda venda tem cliente (`cliente_obrigatorio`); serviço e combo exigem veículo (`veiculo_obrigatorio`). FILA → LAVANDO → PRONTO → ENTREGUE.
 Encerra com saldo zero e carro entregue; entregar sem receber é permitido. Pagamento exige caixa aberto, um por vez.
+
+**Pix.** Estático, montado em `Domain/Financeiro/Pix.cs` com o saldo ou a parte cobrada; txid `***`. Não há aviso do banco: mostrar ou enviar o código nunca registra pagamento. A chave é de `parametros_sistema`.
 
 **Veículo.** Cliente e veículo são N:N em `cliente_veiculo`, com período. Placa é única: cadastrar de novo atualiza e liga. Tipo é tabela (`categoria_veiculo`), com fatores de preço, gasto e tempo; `produto_categoria_veiculo` é a exceção por serviço.
 Preço = exceção ou (base × fator) arredondado para reais. Mercadoria tem preço único.

@@ -1,5 +1,6 @@
 using LavaRapidoMRP.Application.Cadastros;
 using LavaRapidoMRP.Application.Vendas;
+using LavaRapidoMRP.Domain.Financeiro;
 using Npgsql;
 
 namespace LavaRapidoMRP.Infrastructure.Repositorios;
@@ -32,7 +33,7 @@ public sealed class CadastroRepository(SessaoDb db) : ICadastroRepository
         db.ObterAsync<int?>("select id from cidade where uf = upper(@uf) and normalizar(nome) = normalizar(@nome) limit 1", new { nome, uf }, ct);
 
     public async Task<ParametrosDto> ParametrosAsync(CancellationToken ct) =>
-        (await db.ObterAsync<ParametrosDto>("select p.*, c.uf from parametros_sistema p left join cidade c on c.id = p.cidade_id", null, ct))!;
+        (await db.ObterAsync<ParametrosDto>("select p.*, c.uf, c.nome as cidade from parametros_sistema p left join cidade c on c.id = p.cidade_id", null, ct))!;
 
     public Task<Resultado<long>> SalvarCategoriaAsync(SalvarCategoria c, CancellationToken ct) => SalvarAsync("Categoria", c.Id,
         "insert into categoria (descricao) values (@Descricao) returning id",
@@ -66,17 +67,22 @@ public sealed class CadastroRepository(SessaoDb db) : ICadastroRepository
         "insert into box (nome) values (@Nome) returning id",
         "update box set nome = @Nome where id = @Id returning id", new { c.Id, Nome = c.Nome.Trim() }, ct);
 
-    public Task SalvarParametrosAsync(ParametrosDto d, CancellationToken ct) => db.ExecutarAsync("""
+    public Task SalvarParametrosAsync(ParametrosDto d, CancellationToken ct)
+    {
+        var chave = d.PixTipo is { } tipo ? Pix.Normalizar(tipo, d.PixChave) : null;
+        return db.ExecutarAsync("""
         update parametros_sistema set razao_social = @RazaoSocial, nome_fantasia = @NomeFantasia, cnpj = @cnpj, inscricao_estadual = @ie, email = @email,
                telefone = @telefone, endereco = @endereco, numero = @numero, complemento = @complemento, bairro = @bairro, cep = @cep, cidade_id = @CidadeId,
                logo = coalesce(@Logo, logo), insumos_alvo = @InsumosAlvo, custo_hora = @CustoHora,
-               latitude = @Latitude, longitude = @Longitude
+               latitude = @Latitude, longitude = @Longitude, pix_tipo = @pixTipo, pix_chave = @pixChave, pix_nome = @pixNome
         """, new
     {
         d.RazaoSocial, d.NomeFantasia, cnpj = Documento.Normalizar(d.Cnpj), ie = Sql.Nulo(d.InscricaoEstadual), email = Sql.Nulo(d.Email), telefone = Sql.Nulo(d.Telefone),
         endereco = Sql.Nulo(d.Endereco), numero = Sql.Nulo(d.Numero), complemento = Sql.Nulo(d.Complemento), bairro = Sql.Nulo(d.Bairro),
-        cep = Documento.SoDigitos(d.Cep), d.CidadeId, d.Logo, d.InsumosAlvo, d.CustoHora, d.Latitude, d.Longitude
+        cep = Documento.SoDigitos(d.Cep), d.CidadeId, d.Logo, d.InsumosAlvo, d.CustoHora, d.Latitude, d.Longitude,
+        pixTipo = chave is null ? null : d.PixTipo.ToString(), pixChave = chave, pixNome = Sql.Nulo(d.PixNome)
     }, ct);
+    }
 
     public Task<Resultado<Nada>> ExcluirCategoriaAsync(long id, CancellationToken ct) => ExcluirAsync("categoria", "A categoria tem grupos vinculados.", id, ct);
     public Task<Resultado<Nada>> ExcluirGrupoAsync(long id, CancellationToken ct) => ExcluirAsync("grupo", "O grupo tem produtos vinculados.", id, ct);

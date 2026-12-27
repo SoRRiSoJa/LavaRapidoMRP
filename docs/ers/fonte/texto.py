@@ -1,7 +1,8 @@
 HIST='''<section class="hist"><h2 class="semnum">Histórico de revisões</h2><table><thead><tr><th style="width:14%">Versão</th><th style="width:22%">Data</th><th>Descrição</th></tr></thead><tbody>
 <tr><td>1.0</td><td>27/12/2026</td><td>Primeira versão. Parte da ERS do CashFood 2.3 e adapta fichas técnicas, pré-preparos, combos, estoque, compras, caixa e financeiro a um lava-rápido. Acrescenta tipos de veículo, veículos ligados a um ou mais clientes, entrada pela placa, garagem, agenda por duração, leva e traz com preço calculado e painel de indicadores.</td></tr>
 <tr><td>1.1</td><td>27/12/2026</td><td>Fichas técnicas com nome, usadas por vários serviços e escolhidas por tipo de veículo (RF_F34, RN35). Custo, sobra e preço para a margem desejada em cada tipo de veículo.</td></tr>
-<tr><td>1.2</td><td>27/12/2026</td><td>Painel BSC: doze indicadores mensais com metas, nas quatro perspectivas do Balanced Scorecard, e a indicação de por onde começar (RF_S13, UC38, RN36 e RN37).</td></tr></tbody></table>
+<tr><td>1.2</td><td>27/12/2026</td><td>Painel BSC: doze indicadores mensais com metas, nas quatro perspectivas do Balanced Scorecard, e a indicação de por onde começar (RF_S13, UC38, RN36 e RN37).</td></tr>
+<tr><td>1.3</td><td>27/12/2026</td><td>Cobrança por Pix: chave da casa, QR Code e copia e cola com o valor no recebimento e no recibo, e envio do recibo pelo WhatsApp (RF_F35, UC39 e RN38).</td></tr></tbody></table>
 <div class="nota"><p><b>Como ler este documento.</b> RF_B são requisitos básicos (cadastros), RF_F, fundamentais (operação), e RF_S, de saída (consultas e relatórios). Cada um tem uma situação: <span class="st Adaptado">Adaptado</span> (veio do CashFood e foi ajustado), <span class="st Novo">Novo</span> (criado para o lava-rápido) ou <span class="st Adiado">Adiado</span> (fora desta entrega).</p></div></section>'''
 # ===== 1
 h(1,'1','Introdução')
@@ -43,8 +44,8 @@ tab(['Referência','Função','Motivo'],[('RF_F40','Emitir nota de serviço ou c
 h(1,'3','Requisitos específicos')
 h(2,'3.1','Diagramas de casos de uso')
 p('O administrador pode executar tudo o que o atendente executa. Cada caso aparece ligado ao nível mais baixo que tem acesso a ele. Em amarelo, com borda tracejada, estão as funções que o sistema executa sozinho.')
-i1=['UC05','UC06','UC07','UC08','UC09','UC10','UC11','UC12']
-fig(ucd(['Atendente'],[],ov(i1),{'Atendente':range(8)},{},[('RF_F13','Exigir cliente'),('RF_F25','Atualizar estoque'),('RF_F29','Gerar a receber')],[(0,0),(2,0),(0,1),(4,1),(7,1),(5,2)],'Entrada, garagem e vendas'),'Casos de uso de entrada, garagem e vendas')
+i1=['UC05','UC06','UC07','UC08','UC09','UC10','UC11','UC12','UC39']
+fig(ucd(['Atendente'],[],ov(i1),{'Atendente':range(9)},{},[('RF_F13','Exigir cliente'),('RF_F25','Atualizar estoque'),('RF_F29','Gerar a receber')],[(0,0),(2,0),(0,1),(4,1),(7,1),(5,2)],'Entrada, garagem e vendas'),'Casos de uso de entrada, garagem e vendas')
 i2=['UC13','UC14','UC15','UC17','UC18','UC19','UC16','UC20']
 fig(ucd(['Atendente'],['Administrador'],ov(i2,{'UC14':'Confirmar ou remarcar','UC20':'Configurar leva e traz'}),{'Atendente':range(5)},{'Administrador':[5,6,7]},titulo='Agenda e leva e traz'),'Casos de uso de agenda e leva e traz')
 i3=['UC24','UC25','UC26','UC27','UC28','UC29','UC30']
@@ -119,6 +120,7 @@ h(2,'5.1','O dia no celular')
 tres(['m-entrada','m-lida','m-conhecida'],'Entrada: foto da placa, conferência de um carro novo e carro já conhecido (RF_F9)')
 tres(['m-garagem','m-atendimento','m-pagar'],'Garagem, atendimento e recebimento (RF_F10, RF_F12)')
 tres(['m-agenda','m-horarios','m-corridas'],'Agenda, horários livres com leva e traz e corridas (RF_F17, RF_F22, RF_F24)')
+tres(['m-pix','m-recibo'],'Pix no recebimento e no recibo (RF_F35, RF_F16)')
 tres(['m-hoje'],'Painel no celular (RF_S9)')
 h(2,'5.2','Painel e garagem')
 fig(img('painel'),'Hoje, no período de 7 dias (RF_S9)','med'); par(('bsc','Painel BSC (RF_S13)'),('metas','Metas do painel BSC (RF_S13)')); fig(img('painel-areas'),'Hoje, continuação: garagem, clientes, caixa, agenda, corridas e financeiro (RF_S9)'); fig(img('painel-servicos'),'Hoje, continuação: serviços, veículos, chegadas e estoque (RF_S9)','alta')

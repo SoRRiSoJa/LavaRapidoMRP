@@ -1,6 +1,6 @@
 # Rastreabilidade
 
-Liga cada requisito da [ERS 1.2](ers/ERS-LavaRapidoMRP-1.2.pdf) ao caso de uso, à tela e à rota da API (todas começam em `/api/v1`). Gerado de `docs/ers/fonte/regras.py`.
+Liga cada requisito da [ERS 1.3](ers/ERS-LavaRapidoMRP-1.3.pdf) ao caso de uso, à tela e à rota da API (todas começam em `/api/v1`). Gerado de `docs/ers/fonte/regras.py`.
 
 | Requisito | Situação | Casos de uso | Tela | Rota |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@ Liga cada requisito da [ERS 1.2](ers/ERS-LavaRapidoMRP-1.2.pdf) ao caso de uso, 
 | **RF_B9** Manter veículos e ligá-los a um ou mais clientes | Novo | UC22 | Clientes > Veículos | `/veiculos` |
 | **RF_B10** Manter boxes | Novo | UC34 | Ajustes > Boxes | `/boxes` |
 | **RF_B11** Manter usuários e níveis de acesso | Adaptado | UC35 | Ajustes > Usuários | `/usuarios` |
-| **RF_B12** Manter dados do estabelecimento, meta de gasto e valor da hora | Adaptado | UC34 | Ajustes > Estabelecimento | `/parametros` |
+| **RF_B12** Manter dados do estabelecimento, chave Pix, meta de gasto e valor da hora | Adaptado | UC34 | Ajustes > Estabelecimento | `/parametros` |
 | **RF_F1** Lançar contas a pagar | Adaptado | UC31 | Financeiro > A pagar | `/titulos` |
 | **RF_F2** Lançar contas a receber | Adaptado | UC31 | Financeiro > A receber | `/titulos` |
 | **RF_F3** Quitar contas a receber | Adaptado | UC31 | Financeiro > A receber | `/titulos/{id}/quitar` |
@@ -52,6 +52,7 @@ Liga cada requisito da [ERS 1.2](ers/ERS-LavaRapidoMRP-1.2.pdf) ao caso de uso, 
 | **RF_F34** Criar fichas com nome, usá-las em vários serviços e ver custo e preço por tipo de veículo | Novo | UC25 | Serviços > Fichas técnicas | `/fichas-tecnicas` |
 | **RF_F44** Publicar aviso de privacidade | Adaptado | UC36 | Privacidade | `/privacidade/aviso` |
 | **RF_F45** Atender pedidos sobre dados pessoais | Adaptado | UC36 | Ajustes > Privacidade; cadastro do cliente | `/privacidade` |
+| **RF_F35** Cobrar por Pix, com QR Code e copia e cola no recibo e no WhatsApp | Novo | UC39 | Garagem > atendimento > Receber; Recibo | `/vendas/{id}/pix` |
 | **RF_F40** Emitir nota de serviço ou cupom fiscal | Adiado | – | – | – |
 | **RF_F41** Receber por máquina de cartão integrada | Adiado | – | – | – |
 | **RF_F42** Conciliar com o extrato do banco | Adiado | – | – | – |
@@ -121,3 +122,4 @@ Liga cada requisito da [ERS 1.2](ers/ERS-LavaRapidoMRP-1.2.pdf) ao caso de uso, 
 - UC36 Atender pedido do titular
 - UC37 Usar no celular
 - UC38 Definir e acompanhar metas
+- UC39 Cobrar por Pix

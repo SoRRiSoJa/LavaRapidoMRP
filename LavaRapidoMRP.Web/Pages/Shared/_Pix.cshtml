@@ -1,0 +1,16 @@
+@model PixVista
+@if (Model.Pix is not { } p) { <p class="aviso atencao">@Model.Aviso</p> return; }
+<section class="pix" aria-label="Pagamento por Pix">
+    <img src="@RedeOpcoes.Qr(p.CopiaECola)" alt="QR Code do Pix de @p.Valor.Moeda()" width="176" height="176">
+    <div>
+        <p><strong>Pix de @p.Valor.Moeda()</strong><br>Para @p.Recebedor<br>Chave @p.Chave</p>
+        <textarea id="pix-codigo" class="nao-imprimir" rows="3" readonly aria-label="Pix copia e cola">@p.CopiaECola</textarea>
+        <div class="acoes nao-imprimir"><button type="button" class="botao" data-copiar="pix-codigo">Copiar código</button><a class="ligacao" href="@RedeOpcoes.QrPng(p.CopiaECola)" download="pix.png">Baixar o QR Code</a></div>
+        @if (Model.ZapRecibo is not null)
+        {
+            <div class="acoes nao-imprimir"><a class="botao zap" href="@Model.ZapRecibo" target="_blank" rel="noopener">@Icones.Svg("message-circle")Enviar recibo com Pix</a><a class="ligacao" href="@Model.ZapCodigo" target="_blank" rel="noopener">Enviar só o código</a></div>
+        }
+        else { <p class="legenda nao-imprimir">Cliente sem celular cadastrado. <a href="/Pessoas/clientes/Editar/@Model.ClienteId">Cadastrar</a> para enviar pelo WhatsApp.</p> }
+        <p class="legenda nao-imprimir">O sistema não recebe aviso do banco. Confira se o Pix caiu antes de confirmar o recebimento.</p>
+    </div>
+</section>

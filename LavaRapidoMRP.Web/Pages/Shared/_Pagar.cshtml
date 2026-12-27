@@ -8,7 +8,7 @@
             <legend>Forma de pagamento</legend>
             @foreach (var m in Model.Meios)
             {
-                <label><input type="radio" name="meioId" value="@m.Id" required data-dinheiro="@(m.Tipo == TipoMeioPagamento.DINHEIRO ? "sim" : null)" data-parcelas="@m.MaxParcelas"> @m.Descricao</label>
+                <label><input type="radio" name="meioId" value="@m.Id" required data-dinheiro="@(m.Tipo == TipoMeioPagamento.DINHEIRO ? "sim" : null)" data-pix="@(m.Tipo == TipoMeioPagamento.PIX ? "sim" : null)" data-parcelas="@m.MaxParcelas"> @m.Descricao</label>
             }
         </fieldset>
         <div class="campos">
@@ -16,6 +16,7 @@
             <div class="campo" data-parcelas-campo hidden><label for="pg-parcelas">Parcelas</label><select id="pg-parcelas" name="parcelas"><option value="1">À vista</option></select></div>
             <div class="campo" data-dinheiro-campo hidden><label for="pg-entregue">Dinheiro recebido</label><input id="pg-entregue" name="entregue" inputmode="decimal" placeholder="Para calcular o troco"></div>
         </div>
+        <div data-pix-quadro="/Garagem/Atendimento/@v.Venda.Id?handler=Pix" aria-live="polite" hidden></div>
         @if (v.Venda.Etapa == EtapaServico.PRONTO && !devolver)
         {
             <label class="marcar"><input type="checkbox" name="entregar" value="true" checked><span>O cliente já está levando o carro</span></label>
