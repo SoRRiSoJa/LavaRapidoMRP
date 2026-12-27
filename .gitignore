@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+.idea/
+.vscode/
+*.user
+TestResults/
+logs/
+.env
+# skills locais (instaladas por desenvolvedor)
+.claude/
