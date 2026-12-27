@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = Model.Produto.Descricao;
     var un = Model.Produto.UnidadeMedida.Rotulo();
-    var servico = Model.Produto.Tipo == TipoProduto.SERVICO;
+    var comNome = Model.ComNome; var servico = Model.Produto.Tipo == TipoProduto.SERVICO;
     async Task Linha(string i, FichaItemEntrada item)
     {
         <tr data-linha>
@@ -21,14 +21,14 @@
     }
 }
 <header class="cabecalho"><div><p class="volta"><a href="/Servicos/Fichas">Fichas técnicas</a></p><h1>@Model.Produto.Descricao</h1>
-    <p>@Model.Produto.Tipo.Rotulo()@(Model.Vigente is { } v ? $", versão {v.Versao} de {v.CriadoEm.DataHora()}" : ", ainda sem ficha")</p></div>
-    <div class="acoes"><a class="botao" href="/Produtos/Editar/@Model.Id">Dados do produto</a>@if (!servico && Model.Vigente is not null) { <a class="botao" href="/Servicos/Producao?produto=@Model.Id">Produzir</a> }</div></header>
+    <p>@(comNome ? "Ficha com nome" : Model.Produto.Tipo.Rotulo())@(Model.Vigente is { } v ? $", versão {v.Versao} de {v.CriadoEm.DataHora()}" : ", ainda sem ficha")</p></div>
+    <div class="acoes">@if (!comNome) { <a class="botao" href="/Produtos/Editar/@Model.Id">@(servico ? "Preço e tempo" : "Dados do produto")</a> }@if (!servico && !comNome && Model.Vigente is not null) { <a class="botao" href="/Servicos/Producao?produto=@Model.Id">Produzir</a> }</div></header>
 <form method="post" class="ficha" data-ficha data-preco="@Model.Produto.PrecoVenda.ToString(CultureInfo.InvariantCulture)" data-cmv="@Model.InsumosAlvo.ToString(CultureInfo.InvariantCulture)" data-un="@un">
     <div>
         <partial name="_Erros" />
         <section class="bloco" data-editor>
             <h2>O que gasta</h2>
-            <p>@(servico ? "Quantidade para um carro sedã; moto, SUV e caminhão seguem o fator de consumo do tipo de veículo." : "Quantidade para uma receita.") A perda cobre respingo e sobra: 1,1 gasta 10% a mais.</p>
+            <p>@(comNome ? "Quantidade exata para o veículo desta ficha. Quando ela é escolhida para um tipo de veículo, não se multiplica por nada." : servico ? "Escolha uma ficha com nome ou os produtos. Quantidade para um carro sedã; moto, SUV e caminhão seguem o fator de consumo do tipo de veículo." : "Quantidade para uma receita.") A perda cobre respingo e sobra: 1,1 gasta 10% a mais.</p>
             <div class="rolagem"><table class="tabela edicao">
                 <thead><tr><th>Produto</th><th>Quantidade</th><th>Unidade</th><th>Perda</th><th class="n">Custo</th><th><span class="so-leitor">Ação</span></th></tr></thead>
                 <tbody data-linhas>@for (var n = 0; n < Model.Itens.Count; n++) { await Linha(n.ToString(), Model.Itens[n]); }</tbody>
@@ -37,16 +37,17 @@
             <button type="button" class="botao" data-adicionar>Adicionar produto</button>
         </section>
         <section class="bloco"><h2>Como fazer</h2><div class="campos">
-            <campo asp-for="Rendimento" rotulo="@($"Rendimento em {un}")" obrigatorio="true" ajuda="@(servico ? "Quantos serviços esta lista atende. Quase sempre 1." : "Quanto sobra pronto no galão ou borrifador.")" />
-            @if (!servico) { <campo asp-for="TempoPreparo" rotulo="Tempo de preparo (min)" /> }
+            <campo asp-for="Rendimento" rotulo="@($"Rendimento em {un}")" obrigatorio="true" ajuda="@(servico || comNome ? "Quantos serviços esta lista atende. Quase sempre 1." : "Quanto sobra pronto no galão ou borrifador.")" />
+            @if (!servico && !comNome) { <campo asp-for="TempoPreparo" rotulo="Tempo de preparo (min)" /> }
             <campo asp-for="ModoPreparo" rotulo="Passo a passo" linhas="7" classe="largo" />
         </div></section>
     </div>
     <aside class="bloco custo" aria-live="polite">
         <h2>@(servico ? "Custo no sedã" : "Custo")</h2>
+        @if (comNome) { <p>@(Model.UsadaEm is { } onde ? $"Usada em {onde}. Ao salvar, o custo deles se atualiza." : "Ainda não é usada. Escolha-a no serviço, em Por tipo de veículo, ou como item da ficha dele.")</p> }
         <dl class="totais">
-            <div><dt>@(servico ? "Produtos" : "Receita inteira")</dt><dd data-total>–</dd></div>
-            <div class="saldo"><dt>Por @(servico ? "serviço" : un)</dt><dd data-unitario>–</dd></div>
+            <div><dt>@(servico || comNome ? "Produtos" : "Receita inteira")</dt><dd data-total>–</dd></div>
+            <div class="saldo"><dt>Por @(servico || comNome ? "serviço" : un)</dt><dd data-unitario>–</dd></div>
             @if (servico)
             {
                 <div><dt>Mão de obra, @Model.Produto.DuracaoMin.Minutos()</dt><dd data-obra="@((Model.Produto.DuracaoMin / 60m * Model.CustoHora).ToString(CultureInfo.InvariantCulture))">@((Model.Produto.DuracaoMin / 60m * Model.CustoHora).Moeda())</dd></div>
@@ -59,3 +60,8 @@
         <button class="botao principal cheio">Salvar nova versão</button>
     </aside>
 </form>
+@if (comNome)
+{
+    <section class="bloco contido"><h2>Nome</h2><form method="post" asp-page-handler="Renomear" class="linha"><campo asp-for="Nome" rotulo="Nome da ficha" obrigatorio="true" ctl-maxlength="80" /><button class="botao">Renomear</button></form>
+        <form method="post" asp-page-handler="Excluir"><button class="ligacao perigo" data-confirmar="Excluir a ficha @Model.Produto.Descricao?">Excluir ficha</button></form></section>
+}

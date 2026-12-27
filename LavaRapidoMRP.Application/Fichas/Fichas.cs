@@ -1,3 +1,5 @@
+using LavaRapidoMRP.Application.Cadastros;
+using LavaRapidoMRP.Application.Veiculos;
 using LavaRapidoMRP.Application.Estoque;
 using LavaRapidoMRP.Application.Produtos;
 using LavaRapidoMRP.Domain.Cadastros;
@@ -17,6 +19,8 @@ public sealed class FichaResumo
     public decimal? CustoTotal { get; init; }
     public decimal PrecoVenda { get; init; }
     public int Itens { get; init; }
+    /// <summary>Serviços e fichas que usam esta ficha. Só para as que têm nome.</summary>
+    public string? UsadaEm { get; init; }
     public decimal? CustoUnitario => Rendimento > 0 ? CustoTotal / Rendimento : null;
     /// <summary>Custo dos insumos sobre o preço de venda, em %.</summary>
     public decimal? PctInsumos => PrecoVenda > 0 && CustoUnitario is { } c ? c / PrecoVenda * 100 : null;
@@ -100,6 +104,12 @@ public interface IFichaRepository
     Task<IReadOnlyList<FichaResumo>> ListarFichasAsync(string? busca, TipoProduto? tipo, CancellationToken ct);
     Task<FichaDto?> ObterFichaAsync(long produtoId, CancellationToken ct);
     Task<long> SalvarFichaAsync(FichaTecnica ficha, IReadOnlyList<decimal> custos, int? tempoPreparo, string? modoPreparo, CancellationToken ct);
+    Task<bool> NomeEmUsoAsync(string nome, long? excetoId, CancellationToken ct);
+    Task<long> CriarFichaAsync(string nome, CancellationToken ct);
+    Task RenomearAsync(long produtoId, string nome, CancellationToken ct);
+    /// <summary>Onde a ficha com nome é usada, por extenso; nulo se em lugar nenhum.</summary>
+    Task<string?> UsadaEmAsync(long produtoId, CancellationToken ct);
+    Task InativarAsync(long produtoId, CancellationToken ct);
     Task AtualizarCustosAsync(long produtoId, IReadOnlyDictionary<long, decimal> custoPorItem, CancellationToken ct);
     Task<long> InserirProducaoAsync(long fichaId, long produtoId, DateOnly data, DateOnly? validade, decimal previsto, decimal real, decimal custo, string? observacao, CancellationToken ct);
     Task<Pagina<ProducaoDto>> ListarProducoesAsync(DateOnly? de, DateOnly? ate, long? produtoId, Paginacao pagina, CancellationToken ct);
@@ -113,6 +123,11 @@ public interface IFichaRepository
 public sealed record GrafoFichas(IReadOnlyDictionary<long, Componente> Produtos, IReadOnlyDictionary<long, FichaTecnica> Fichas)
 {
     public Composicao Composicao { get; } = new(Produtos, Fichas);
+
+    /// <summary>O que um serviço ou produto gasta em um tipo de veículo.</summary>
+    public Resultado<IReadOnlyList<Consumo>> Consumir(long produtoId, decimal quantidade, CategoriaVeiculo? categoria, ExcecaoCategoria? excecao) =>
+        excecao?.FichaId is { } propria ? Composicao.Explodir(propria, quantidade)
+        : Composicao.Explodir(produtoId, quantidade, Produtos.TryGetValue(produtoId, out var p) ? TabelaPreco.Consumo(p.Tipo, categoria) : 1);
 }
 
 /// <summary>Publicado quando o custo de um produto muda; as fichas que o usam são recalculadas.</summary>
@@ -133,7 +148,7 @@ public sealed class CustoServico(IFichaRepository fichas, IProdutoRepository pro
             await fichas.AtualizarCustosAsync(id, ficha.Itens.Select((item, i) => (item.ProdutoId, Custo: custos.Valor[i]))
                 .ToDictionary(x => x.ProdutoId, x => x.Custo), ct);
             // O custo do pré-preparo é o médio das produções reais; só o do serviço vem da ficha.
-            if (grafo.Produtos[id].Tipo == TipoProduto.SERVICO)
+            if (grafo.Produtos[id].Tipo is TipoProduto.SERVICO or TipoProduto.FICHA)
                 await produtos.AtualizarCustoAsync(id, Math.Round(custos.Valor.Sum() / ficha.Rendimento, 6), ct);
         }
         foreach (var combo in await fichas.CombosComProdutosAsync([produtoId, .. afetados], ct)) await RecalcularComboAsync(combo, ct);
@@ -169,6 +184,17 @@ public sealed record ComboItemEntrada(int Etapa, string EtapaDescricao, long Pro
 public sealed record ListarFichas(string? Busca, TipoProduto? Tipo) : IQuery<IReadOnlyList<FichaResumo>>;
 public sealed record ObterFicha(long ProdutoId) : IQuery<FichaDto>;
 public sealed record SalvarFicha(long ProdutoId, decimal Rendimento, int? TempoPreparo, string? ModoPreparo, IReadOnlyList<FichaItemEntrada> Itens) : ICommand<long>;
+/// <summary>Cria uma ficha com nome, vazia ou copiada de outra, de um serviço ou de uma solução.</summary>
+public sealed record CriarFicha(string Nome, long? CopiarDe = null) : ICommand<long>;
+public sealed record RenomearFicha(long ProdutoId, string Nome) : ICommand<Nada>;
+public sealed record ExcluirFicha(long ProdutoId) : ICommand<Nada>;
+/// <summary>Quanto um serviço custa e rende em cada tipo de veículo.</summary>
+public sealed record ObterCustosPorTipo(long ProdutoId) : IQuery<IReadOnlyList<CustoPorTipo>>;
+public sealed record CustoPorTipo(long CategoriaId, string Categoria, string? Ficha, decimal Preco, int DuracaoMin, decimal Produtos, decimal MaoDeObra)
+{
+    public decimal Custo => Produtos + MaoDeObra;
+    public decimal Sobra => Preco - Custo;
+}
 public sealed record RegistrarProducao(long ProdutoId, decimal RendimentoPrevisto, decimal RendimentoReal, DateOnly DataProducao, DateOnly? Validade,
     string? Observacao, Guid? ChaveIdempotencia = null) : ICommand<long>, IIdempotente;
 public sealed record ListarProducoes(DateOnly? De, DateOnly? Ate, long? ProdutoId, Paginacao Pagina) : IQuery<Pagina<ProducaoDto>>;
@@ -193,6 +219,16 @@ public sealed class SalvarFichaValidator : AbstractValidator<SalvarFicha>
             i.RuleFor(x => x.FatorPerda).InclusiveBetween(1, 100);
         });
     }
+}
+
+public sealed class CriarFichaValidator : AbstractValidator<CriarFicha>
+{
+    public CriarFichaValidator() => RuleFor(c => c.Nome).NotEmpty().Length(2, 80).WithMessage("Dê um nome à ficha, com até 80 letras.");
+}
+
+public sealed class RenomearFichaValidator : AbstractValidator<RenomearFicha>
+{
+    public RenomearFichaValidator() => RuleFor(c => c.Nome).NotEmpty().Length(2, 80).WithMessage("Dê um nome à ficha, com até 80 letras.");
 }
 
 public sealed class RegistrarProducaoValidator : AbstractValidator<RegistrarProducao>
@@ -227,10 +263,14 @@ public sealed class SalvarComboValidator : AbstractValidator<SalvarCombo>
     }
 }
 
-public sealed class FichaHandlers(IFichaRepository fichas, IProdutoRepository produtos, EstoqueServico estoque, CustoServico custos, IOutbox outbox) :
+public sealed class FichaHandlers(IFichaRepository fichas, IProdutoRepository produtos, IVeiculoRepository veiculos, ICadastroRepository cadastros, EstoqueServico estoque, CustoServico custos, IOutbox outbox) :
     IRequestHandler<ListarFichas, Resultado<IReadOnlyList<FichaResumo>>>,
     IRequestHandler<ObterFicha, Resultado<FichaDto>>,
     IRequestHandler<SalvarFicha, Resultado<long>>,
+    IRequestHandler<CriarFicha, Resultado<long>>,
+    IRequestHandler<RenomearFicha, Resultado<Nada>>,
+    IRequestHandler<ExcluirFicha, Resultado<Nada>>,
+    IRequestHandler<ObterCustosPorTipo, Resultado<IReadOnlyList<CustoPorTipo>>>,
     IRequestHandler<RegistrarProducao, Resultado<long>>,
     IRequestHandler<ListarProducoes, Resultado<Pagina<ProducaoDto>>>,
     IRequestHandler<ObterCombo, Resultado<ComboDto>>,
@@ -248,23 +288,77 @@ public sealed class FichaHandlers(IFichaRepository fichas, IProdutoRepository pr
         // Trava o produto: duas edições simultâneas não geram a mesma versão.
         if (!(await produtos.TravarAsync([c.ProdutoId], ct)).TryGetValue(c.ProdutoId, out var produto)) return Erro.NaoEncontrado("Produto");
         if (!Produto.AceitaFicha(produto.Tipo))
-            return Erro.Regra("tipo_sem_ficha", "Só serviços e pré-preparos têm ficha técnica.");
+            return Erro.Regra("tipo_sem_ficha", "Só serviços, pré-preparos e fichas com nome têm composição.");
 
         var ficha = new FichaTecnica(c.ProdutoId, c.Rendimento, [.. c.Itens.Select(i => new ItemFicha(i.ProdutoId, i.Quantidade, i.UnidadeMedida, i.FatorPerda))]);
         var grafo = await fichas.CarregarGrafoAsync(ct);
         if (ficha.Itens.Select(i => grafo.Produtos.GetValueOrDefault(i.ProdutoId)).FirstOrDefault(p => p?.Tipo == TipoProduto.COMBO) is { } combo)
             return Erro.Regra("combo_na_composicao", $"{combo.Descricao} é um combo e não pode compor uma ficha.");
+        if (ficha.Itens.Select(i => grafo.Produtos.GetValueOrDefault(i.ProdutoId)).FirstOrDefault(p => p?.Tipo == TipoProduto.FICHA && !grafo.Fichas.ContainsKey(p.Id)) is { } vazia)
+            return Erro.Regra("ficha_vazia", $"{vazia.Descricao} ainda não tem produtos.");
         if (grafo.Composicao.FormaCiclo(ficha))
             return Erro.Regra("ficha_ciclica", "Um dos itens já usa este produto na própria composição.");
         var custosItens = grafo.Composicao.CustearItens(ficha);
         if (!custosItens.Sucesso) return custosItens.Erro!;
 
         var id = await fichas.SalvarFichaAsync(ficha, custosItens.Valor, c.TempoPreparo, c.ModoPreparo, ct);
-        if (produto.Tipo == TipoProduto.SERVICO)
+        if (produto.Tipo is TipoProduto.SERVICO or TipoProduto.FICHA)
             await produtos.AtualizarCustoAsync(c.ProdutoId, Math.Round(custosItens.Valor.Sum() / c.Rendimento, 6), ct);
         await outbox.PublicarAsync(new CustoProdutoAlterado(c.ProdutoId), ct);
         return id;
     }
+
+    public async Task<Resultado<long>> Handle(CriarFicha c, CancellationToken ct)
+    {
+        if (await fichas.NomeEmUsoAsync(c.Nome, null, ct)) return NomeRepetido;
+        FichaDto? origem = null;
+        if (c.CopiarDe is { } copiar && (origem = await fichas.ObterFichaAsync(copiar, ct)) is null) return Erro.NaoEncontrado("Ficha a copiar");
+        if (origem?.Tipo == TipoProduto.PRE_PREPARO) return Erro.Regra("tipo_invalido", "Copie de um serviço ou de outra ficha. Pré-preparo entra como item.");
+        var id = await fichas.CriarFichaAsync(c.Nome.Trim(), ct);
+        if (origem is null) return id;
+        // Ficha com nome é sempre a conta de um veículo; a receita copiada mantém o rendimento.
+        var copia = await Handle(new SalvarFicha(id, origem.Rendimento, null, origem.ModoPreparo, [.. origem.Itens.Select(i => new FichaItemEntrada(i.ProdutoId, i.Quantidade, i.UnidadeMedida, i.FatorPerda))]), ct);
+        return copia.Sucesso ? id : copia.Erro!;
+    }
+
+    public async Task<Resultado<Nada>> Handle(RenomearFicha c, CancellationToken ct)
+    {
+        if (await produtos.BuscarAsync(c.ProdutoId, ct) is not { Tipo: TipoProduto.FICHA, Ativo: true }) return Erro.NaoEncontrado("Ficha técnica");
+        if (await fichas.NomeEmUsoAsync(c.Nome, c.ProdutoId, ct)) return NomeRepetido;
+        await fichas.RenomearAsync(c.ProdutoId, c.Nome.Trim(), ct);
+        return Nada.Valor;
+    }
+
+    public async Task<Resultado<Nada>> Handle(ExcluirFicha c, CancellationToken ct)
+    {
+        if (await produtos.BuscarAsync(c.ProdutoId, ct) is not { Tipo: TipoProduto.FICHA, Ativo: true }) return Erro.NaoEncontrado("Ficha técnica");
+        if (await fichas.UsadaEmAsync(c.ProdutoId, ct) is { } onde) return Erro.Regra("ficha_em_uso", $"Esta ficha é usada em {onde}. Troque a ficha lá antes de excluir.");
+        await fichas.InativarAsync(c.ProdutoId, ct);
+        return Nada.Valor;
+    }
+
+    public async Task<Resultado<IReadOnlyList<CustoPorTipo>>> Handle(ObterCustosPorTipo q, CancellationToken ct)
+    {
+        if (await produtos.BuscarAsync(q.ProdutoId, ct) is not { Tipo: TipoProduto.SERVICO } p) return Erro.NaoEncontrado("Serviço");
+        var grafo = await fichas.CarregarGrafoAsync(ct);
+        var hora = (await cadastros.ParametrosAsync(ct)).CustoHora;
+        var linhas = new List<CustoPorTipo>();
+        foreach (var tipo in (await veiculos.CategoriasAsync(ct)).Where(t => t.Ativo))
+        {
+            var categoria = new CategoriaVeiculo(tipo.Id, tipo.Tipo, tipo.Descricao, tipo.FatorPreco, tipo.FatorConsumo, tipo.FatorTempo);
+            var excecao = (await produtos.ExcecoesAsync([p.Id], tipo.Id, ct)).GetValueOrDefault(p.Id);
+            var consumos = grafo.Consumir(p.Id, 1, categoria, excecao);
+            if (!consumos.Sucesso) return consumos.Erro!;
+            var custo = grafo.Composicao.Custear(consumos.Valor);
+            if (!custo.Sucesso) return custo.Erro!;
+            var minutos = TabelaPreco.Duracao(p.DuracaoMin, categoria, excecao);
+            linhas.Add(new CustoPorTipo(tipo.Id, tipo.Descricao, excecao?.FichaId is { } f ? grafo.Produtos[f].Descricao : null, TabelaPreco.Preco(p.Tipo, p.PrecoVenda, categoria, excecao), minutos,
+                Math.Round(custo.Valor, 2), Math.Round(hora * minutos / 60, 2)));
+        }
+        return linhas;
+    }
+
+    private static readonly Erro NomeRepetido = Erro.Conflito("nome_em_uso", "Já existe uma ficha com este nome.");
 
     /// <summary>RF_F5: consome os itens proporcionalmente ao previsto e dá entrada no rendimento real.</summary>
     public async Task<Resultado<long>> Handle(RegistrarProducao c, CancellationToken ct)
@@ -310,6 +404,7 @@ public sealed class FichaHandlers(IFichaRepository fichas, IProdutoRepository pr
         {
             var componente = await produtos.BuscarAsync(item.ProdutoId, ct);
             if (componente is null) return Erro.NaoEncontrado("Produto do combo");
+            if (componente.Tipo == TipoProduto.FICHA) return Erro.Regra("tipo_invalido", "Use a ficha em um serviço e ponha o serviço no combo.");
             if (componente.Tipo == TipoProduto.COMBO) return Erro.Regra("combo_na_composicao", "Um combo não pode conter outro combo.");
         }
         await fichas.SubstituirItensComboAsync(c.ProdutoId, c.Itens, ct);

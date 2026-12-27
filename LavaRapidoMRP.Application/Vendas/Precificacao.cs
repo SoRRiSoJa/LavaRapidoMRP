@@ -53,7 +53,7 @@ public sealed class PrecificacaoServico(IProdutoRepository produtos, IFichaRepos
     private async Task<Resultado<ItemCotado>> CotarAsync(ItemPedido item, CategoriaVeiculo? categoria, CancellationToken ct)
     {
         if (await produtos.BuscarAsync(item.ProdutoId, ct) is not { Ativo: true } p) return Erro.NaoEncontrado("Produto");
-        if (p.Tipo is TipoProduto.INSUMO or TipoProduto.PRE_PREPARO) return Erro.Regra("produto_nao_vendavel", $"{p.Descricao} é de uso interno e não pode ser vendido.");
+        if (p.Tipo is TipoProduto.INSUMO or TipoProduto.PRE_PREPARO or TipoProduto.FICHA) return Erro.Regra("produto_nao_vendavel", $"{p.Descricao} é de uso interno e não pode ser vendido.");
         if (p.PrecoVenda <= 0) return Erro.Regra("sem_preco", $"{p.Descricao} está sem preço de venda.");
 
         IReadOnlyList<ComboItemDto> marcadas = [];

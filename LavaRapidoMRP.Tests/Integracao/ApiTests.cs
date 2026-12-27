@@ -266,6 +266,71 @@ public sealed class ApiTests(ApiFixture api)
 
     // ------------------------------------------------------------ pré-preparo e fichas
     [Fact]
+    public async Task Ficha_com_nome_serve_a_varios_servicos_e_baixa_a_quantidade_exata_no_lancamento()
+    {
+        // LAVAGEM-HATCH-PEQUENO: 800 ml de pré-preparo, 1 sachê e 10 g de cera.
+        var (solucao, sache, cera) = (await ProdutoAsync("P001"), await NovoProdutoAsync(TipoProduto.INSUMO, UnidadeMedida.UN), await NovoProdutoAsync(TipoProduto.INSUMO, UnidadeMedida.KG));
+        await ComprarAsync(sache, 20, 2);
+        await ComprarAsync(cera, 1, 90);
+        await Http.EnviarAsync<Nada>(Post, "estoque/ajustes", new AjustarEstoque(solucao, await SaldoAsync(solucao) + 5000, "Contagem"));
+        var nome = $"LAVAGEM-{Guid.NewGuid():N}"[..20];
+        var ficha = await Http.EnviarAsync<long>(Post, "fichas-tecnicas", new CriarFicha(nome));
+        Assert.EndsWith("nome_em_uso", await Http.FalharAsync(Post, "fichas-tecnicas", new CriarFicha(nome.ToLowerInvariant())));
+
+        var hatch = await CategoriaAsync("Carro hatch");
+        async Task<long> Servico(string n, long? f)
+        {
+            var grupo = (await Http.ObterAsync<List<GrupoDto>>("grupos"))[0].Id;
+            return await Http.EnviarAsync<long>(Post, "produtos", new ProdutoDados { Descricao = $"{n} {nome}", Tipo = TipoProduto.SERVICO, UnidadeMedida = UnidadeMedida.UN, GrupoId = grupo, PrecoVenda = 40, DuracaoMin = 30, Excecoes = f is null ? [] : [new(hatch, null, null, f)] });
+        }
+        // Ficha ainda vazia não pode ser escolhida: a falha apareceria só com o carro na loja.
+        Assert.EndsWith("ficha_vazia", await Http.FalharAsync(Post, "produtos", new ProdutoDados { Descricao = "X " + nome, Tipo = TipoProduto.SERVICO, UnidadeMedida = UnidadeMedida.UN, GrupoId = 1, PrecoVenda = 40, DuracaoMin = 30, Excecoes = [new(hatch, null, null, ficha)] }));
+        await Http.EnviarAsync<long>(Put, $"fichas-tecnicas/{ficha}", new SalvarFicha(ficha, 1, null, null, [new(solucao, 800, UnidadeMedida.ML), new(sache, 1, UnidadeMedida.UN), new(cera, 10, UnidadeMedida.G)]));
+
+        var ducha = await Servico("Ducha", ficha);
+        var simples = await Servico("Simples", null);
+        await Http.EnviarAsync<long>(Put, $"fichas-tecnicas/{simples}", new SalvarFicha(simples, 1, null, null, [new(ficha, 1, UnidadeMedida.UN)]));
+        async Task<(decimal, decimal, decimal)> Saldos() => (await SaldoAsync(solucao), await SaldoAsync(sache), await SaldoAsync(cera));
+        var (a, b, c) = await Saldos();
+
+        // No hatch, a ducha baixa a ficha tal como escrita, sem o fator de consumo, assim que é lançada.
+        var v1 = await Http.EnviarAsync<long>(Post, "check-ins", await CarroNovoAsync(NovaPlaca(), "Carro hatch", new ItemPedido(ducha)));
+        Assert.Equal((a - 800, b - 1, c - 0.010m), await Saldos());
+        // No SUV, a lavagem simples usa a mesma ficha como item da ficha dela, com o fator; o sachê continua um só.
+        var suv = (await Http.ObterAsync<List<CategoriaVeiculoDto>>("categorias-veiculo")).Single(x => x.Descricao == "SUV").FatorConsumo;
+        var v2 = await Http.EnviarAsync<long>(Post, "check-ins", await CarroNovoAsync(NovaPlaca(), "SUV", new ItemPedido(simples)));
+        Assert.Equal((a - 800 - 800 * suv, b - 2, c - 0.010m - 0.010m * suv), await Saldos());
+        // Ducha em outro tipo, sem ficha: vende e não baixa nada.
+        var v3 = await Http.EnviarAsync<long>(Post, "check-ins", await CarroNovoAsync(NovaPlaca(), "SUV", new ItemPedido(ducha)));
+        Assert.Equal(b - 2, await SaldoAsync(sache));
+
+        // O custo é o que a ficha manda, e muda junto quando ela muda.
+        var linha = (await Http.ObterAsync<List<CustoPorTipo>>($"produtos/{ducha}/custos")).Single(x => x.CategoriaId == hatch);
+        var solucaoCusto = (await Http.ObterAsync<ProdutoDados>($"produtos/{solucao}")).PrecoCusto;
+        Assert.Equal((nome, Math.Round(800 * solucaoCusto + 2 + 0.9m, 2)), (linha.Ficha, linha.Produtos));
+        Assert.Equal(linha.Preco - linha.Produtos - linha.MaoDeObra, linha.Sobra);
+        Assert.EndsWith("ficha_em_uso", await Http.FalharAsync(Delete, $"fichas-tecnicas/{ficha}"));
+        Assert.EndsWith("produto_nao_vendavel", await Http.FalharAsync(Post, $"vendas/{v1}/itens", new LancarItens(v1, [new(ficha)])));
+
+        foreach (var v in (long[])[v1, v2, v3]) await Http.EnviarAsync<Nada>(Post, $"vendas/{v}/cancelar", new CancelarVenda(v, "Teste"));
+        Assert.Equal((a, b, c), await Saldos());
+
+        // Copiar cria outra ficha igual, que pode ser excluída porque ninguém a usa.
+        var copia = await Http.EnviarAsync<long>(Post, "fichas-tecnicas", new CriarFicha(nome + "-B", ficha));
+        Assert.Equal(3, (await Http.ObterAsync<FichaDto>($"fichas-tecnicas/{copia}")).Itens.Count);
+        await Http.EnviarAsync<Nada>(Delete, $"fichas-tecnicas/{copia}");
+    }
+
+    [Fact]
+    public async Task Produto_inativado_sai_da_lista_de_venda()
+    {
+        var id = await NovoProdutoAsync(TipoProduto.MERCADORIA, UnidadeMedida.UN, 5);
+        var dados = await Http.ObterAsync<ProdutoDados>($"produtos/{id}");
+        await Http.EnviarAsync<long>(Put, $"produtos/{id}", new ProdutoDados { Id = id, Descricao = dados.Descricao, Tipo = dados.Tipo, UnidadeMedida = dados.UnidadeMedida, GrupoId = dados.GrupoId, PrecoVenda = 5, Ativo = false });
+        Assert.DoesNotContain(await Http.ObterAsync<List<ItemCatalogo>>("catalogo"), i => i.ProdutoId == id);
+    }
+
+    [Fact]
     public async Task Producao_baixa_insumos_e_apura_o_custo_pelo_rendimento_real()
     {
         var insumo = await NovoProdutoAsync(TipoProduto.INSUMO, UnidadeMedida.KG);

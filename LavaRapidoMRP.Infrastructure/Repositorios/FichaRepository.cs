@@ -20,9 +20,12 @@ public sealed class FichaRepository(SessaoDb db, IUsuarioAtual usuario) : IFicha
 
     public Task<IReadOnlyList<FichaResumo>> ListarFichasAsync(string? busca, TipoProduto? tipo, CancellationToken ct) => db.ListarAsync<FichaResumo>("""
         select p.id as produto_id, p.codigo_referencia, p.descricao as produto, p.tipo, p.unidade_medida as unidade, f.versao, f.rendimento, f.custo_total, p.preco_venda,
-               (select count(*)::int from ficha_tecnica_item i where i.ficha_id = f.id) as itens
+               (select count(*)::int from ficha_tecnica_item i where i.ficha_id = f.id) as itens,
+               case when p.tipo = 'FICHA' then (select string_agg(distinct u.nome, ', ' order by u.nome) from (
+                   select s.descricao as nome from ficha_tecnica_item i join ficha_tecnica t on t.id = i.ficha_id and t.ativo join produto s on s.id = t.produto_id and s.ativo where i.produto_id = p.id
+                   union select s.descricao from produto_categoria_veiculo e join produto s on s.id = e.produto_id and s.ativo where e.ficha_id = p.id) u) end as usada_em
           from produto p left join ficha_tecnica f on f.produto_id = p.id and f.ativo
-         where p.ativo and p.tipo in ('SERVICO', 'PRE_PREPARO') and (@tipo::text is null or p.tipo = @tipo)
+         where p.ativo and p.tipo in ('SERVICO', 'PRE_PREPARO', 'FICHA') and (@tipo::text is null or p.tipo = @tipo)
            and (@busca::text is null or normalizar(p.descricao) like normalizar(@busca) or p.codigo_referencia ilike @busca)
          order by p.descricao
         """, new { busca = Sql.Contem(busca), tipo = tipo?.ToString() }, ct);
@@ -60,6 +63,33 @@ public sealed class FichaRepository(SessaoDb db, IUsuarioAtual usuario) : IFicha
                 """, new { id, item.ProdutoId, item.Quantidade, unidade = item.Unidade.ToString(), item.FatorPerda, custo = custos[i], ordem = i + 1 }, ct);
         return id;
     }
+
+    public Task<bool> NomeEmUsoAsync(string nome, long? excetoId, CancellationToken ct) => db.ValorAsync<bool>(
+        "select exists (select 1 from produto where tipo = 'FICHA' and ativo and normalizar(descricao) = normalizar(@nome) and id is distinct from @excetoId)", new { nome = nome.Trim(), excetoId }, ct);
+
+    public async Task<long> CriarFichaAsync(string nome, CancellationToken ct)
+    {
+        // Toda ficha com nome fica no mesmo grupo, criado na primeira vez.
+        var grupo = await db.ObterAsync<long?>("select id from grupo where descricao = 'Fichas técnicas' order by id limit 1", null, ct)
+            ?? await db.ValorAsync<long>("insert into grupo (descricao, categoria_id) select 'Fichas técnicas', id from categoria order by descricao <> 'Produção interna', id limit 1 returning id", null, ct);
+        var id = await db.ValorAsync<long>("""
+            insert into produto (codigo_referencia, descricao, tipo, unidade_medida, grupo_id)
+            values ('P' || lpad(nextval('produto_codigo_seq')::text, 5, '0'), @nome, 'FICHA', 'UN', @grupo) returning id
+            """, new { nome, grupo }, ct);
+        await db.ExecutarAsync("insert into produto_tributacao (produto_id, situacao_tributaria) values (@id, 'NAO_INCIDENTE')", new { id }, ct);
+        return id;
+    }
+
+    public Task RenomearAsync(long produtoId, string nome, CancellationToken ct) =>
+        db.ExecutarAsync("update produto set descricao = @nome, atualizado_em = now() where id = @produtoId", new { produtoId, nome }, ct);
+
+    public Task<string?> UsadaEmAsync(long produtoId, CancellationToken ct) => db.ObterAsync<string>("""
+        select (select string_agg(distinct u.nome, ', ' order by u.nome) from (
+                   select s.descricao as nome from ficha_tecnica_item i join ficha_tecnica t on t.id = i.ficha_id and t.ativo join produto s on s.id = t.produto_id and s.ativo where i.produto_id = p.id
+                   union select s.descricao from produto_categoria_veiculo e join produto s on s.id = e.produto_id and s.ativo where e.ficha_id = p.id) u) from produto p where p.id = @produtoId
+        """, new { produtoId }, ct);
+
+    public Task InativarAsync(long produtoId, CancellationToken ct) => db.ExecutarAsync("update produto set ativo = false, atualizado_em = now() where id = @produtoId", new { produtoId }, ct);
 
     public async Task AtualizarCustosAsync(long produtoId, IReadOnlyDictionary<long, decimal> custoPorItem, CancellationToken ct)
     {

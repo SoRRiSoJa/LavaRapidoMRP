@@ -101,6 +101,8 @@ public interface IProdutoRepository
     Task<Produto?> BuscarAsync(long id, CancellationToken ct);
     /// <summary>Exceções de preço e tempo dos produtos em uma categoria de veículo.</summary>
     Task<IReadOnlyDictionary<long, ExcecaoCategoria>> ExcecoesAsync(long[] produtoIds, long categoriaId, CancellationToken ct);
+    /// <summary>Verdadeiro se todas são fichas com nome, ativas e com produtos.</summary>
+    Task<bool> FichasProntasAsync(IReadOnlyCollection<long> ids, CancellationToken ct);
     /// <summary>O que pode ser vendido: serviços, combos e mercadorias ativos e com preço.</summary>
     Task<IReadOnlyList<ProdutoVendavel>> VendaveisAsync(CancellationToken ct);
     Task<bool> CodigoEmUsoAsync(string codigo, long? excetoId, CancellationToken ct);
@@ -144,6 +146,7 @@ public sealed class ProdutoDadosValidator : AbstractValidator<ProdutoDados>
         RuleFor(p => p.EstoqueMinimo).GreaterThanOrEqualTo(0);
         RuleFor(p => p.DuracaoMin).InclusiveBetween(1, 14_400).When(p => p.Tipo == TipoProduto.SERVICO).WithMessage("Informe a duração do serviço, em minutos.");
         RuleFor(p => p.UnidadeMedida).Equal(UnidadeMedida.UN).When(p => p.Tipo is TipoProduto.SERVICO or TipoProduto.COMBO).WithMessage("Serviço e combo são vendidos em UN.");
+        RuleFor(p => p.Tipo).NotEqual(TipoProduto.FICHA).WithMessage("Crie a ficha em Fichas técnicas.");
         RuleFor(p => p.Excecoes).Must(e => e.Select(x => x.CategoriaId).Distinct().Count() == e.Count).When(p => p.Excecoes is not null).WithMessage("Categoria de veículo repetida.");
         RuleForEach(p => p.Excecoes).ChildRules(e =>
         {
@@ -193,6 +196,9 @@ public sealed class ProdutoHandlers(IProdutoRepository produtos, Estoque.Estoque
             if ((atual.Tipo != dados.Tipo || atual.UnidadeMedida != dados.UnidadeMedida) && await produtos.TemHistoricoAsync(id, ct))
                 return Erro.Regra("produto_com_historico", "Tipo e unidade não podem mudar depois que o produto tem movimento ou composição.");
         }
+        long[] fichas = [.. dados.Excecoes.Select(e => e.FichaId).OfType<long>().Distinct()];
+        if (fichas.Length > 0 && !await produtos.FichasProntasAsync(fichas, ct))
+            return Erro.Regra("ficha_vazia", "Escolha uma ficha técnica que já tenha produtos.");
         var salvo = await produtos.SalvarAsync(dados, ct);
         // Na alteração o saldo enviado é ignorado: ele só muda por movimento.
         if (atual is null && dados.EstoqueAtual > 0)

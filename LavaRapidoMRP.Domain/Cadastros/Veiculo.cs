@@ -6,7 +6,8 @@ namespace LavaRapidoMRP.Domain.Cadastros;
 public sealed record CategoriaVeiculo(long Id, TipoVeiculo Tipo, string Descricao, decimal FatorPreco, decimal FatorConsumo, decimal FatorTempo);
 
 /// <summary>Valor próprio de um serviço em uma categoria. O que estiver nulo segue o fator.</summary>
-public sealed record ExcecaoCategoria(long CategoriaId, decimal? PrecoVenda, int? DuracaoMin);
+/// <param name="FichaId">Ficha com nome usada nesta categoria, no lugar da ficha do serviço. As quantidades dela já são as do veículo: o fator de consumo não se aplica.</param>
+public sealed record ExcecaoCategoria(long CategoriaId, decimal? PrecoVenda, int? DuracaoMin, long? FichaId = null);
 
 public static class TabelaPreco
 {

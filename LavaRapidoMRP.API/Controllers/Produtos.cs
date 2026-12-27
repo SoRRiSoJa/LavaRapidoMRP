@@ -37,6 +37,13 @@ public sealed class FichasController(ISender m) : ApiController(m)
     /// <summary>Grava uma nova versão da ficha e a torna vigente.</summary>
     [HttpPut("fichas-tecnicas/{produtoId:long}")] public Task<ActionResult<long>> SalvarFicha(long produtoId, SalvarFicha c, CancellationToken ct) => Enviar(c with { ProdutoId = produtoId }, ct);
 
+    /// <summary>Cria uma ficha com nome, para usar em vários serviços.</summary>
+    [HttpPost("fichas-tecnicas")] public Task<ActionResult<long>> CriarFicha(CriarFicha c, CancellationToken ct) => Enviar(c, ct);
+    [HttpPut("fichas-tecnicas/{produtoId:long}/nome")] public Task<ActionResult<Nada>> Renomear(long produtoId, RenomearFicha c, CancellationToken ct) => Enviar(c with { ProdutoId = produtoId }, ct);
+    [HttpDelete("fichas-tecnicas/{produtoId:long}")] public Task<ActionResult<Nada>> Excluir(long produtoId, CancellationToken ct) => Enviar(new ExcluirFicha(produtoId), ct);
+    /// <summary>Custo, preço e sobra de um serviço em cada tipo de veículo.</summary>
+    [HttpGet("produtos/{produtoId:long}/custos")] public Task<ActionResult<IReadOnlyList<CustoPorTipo>>> Custos(long produtoId, CancellationToken ct) => Enviar(new ObterCustosPorTipo(produtoId), ct);
+
     [HttpGet("producoes")] public Task<ActionResult<Pagina<ProducaoDto>>> Producoes(DateOnly? de, DateOnly? ate, long? produtoId, CancellationToken ct, int pagina = 1, int tamanho = 50) =>
         Enviar(new ListarProducoes(de, ate, produtoId, Pagina(pagina, tamanho)), ct);
     [HttpPost("producoes")] public Task<ActionResult<long>> Produzir(RegistrarProducao c, CancellationToken ct) => Enviar(c, ct);

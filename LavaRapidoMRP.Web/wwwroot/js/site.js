@@ -113,6 +113,12 @@ $$("[data-uf]").forEach(uf => uf.addEventListener("change", async () => {
     cidade.append(...lista.map(c => new Option(c.nome, c.id)));
 }));
 
+/* Serviço: preço que alcança a margem, em reais inteiros para cima */
+$("[data-margem-alvo]")?.addEventListener("input", e => {
+    const margem = ler(e.target.value);
+    $$("[data-custo-tipo]").forEach(c => { c.textContent = margem > 0 && margem < 100 ? moeda(Math.ceil(Number(c.dataset.custoTipo) / (1 - margem / 100))) : "–"; });
+});
+
 /* Ficha técnica: custo na hora */
 const ficha = $("[data-ficha]");
 if (ficha) {

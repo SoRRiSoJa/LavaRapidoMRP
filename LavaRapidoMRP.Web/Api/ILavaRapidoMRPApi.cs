@@ -86,6 +86,10 @@ public interface IProdutosApi
 
     [Get("/fichas-tecnicas")] Task<IReadOnlyList<FichaResumo>> FichasAsync(string? busca, TipoProduto? tipo, CancellationToken ct);
     [Get("/fichas-tecnicas/{produtoId}")] Task<FichaDto> FichaAsync(long produtoId, CancellationToken ct);
+    [Post("/fichas-tecnicas")] Task<long> CriarFichaAsync([Body] CriarFicha comando, CancellationToken ct);
+    [Put("/fichas-tecnicas/{produtoId}/nome")] Task RenomearFichaAsync(long produtoId, [Body] RenomearFicha comando, CancellationToken ct);
+    [Delete("/fichas-tecnicas/{produtoId}")] Task ExcluirFichaAsync(long produtoId, CancellationToken ct);
+    [Get("/produtos/{produtoId}/custos")] Task<IReadOnlyList<CustoPorTipo>> CustosPorTipoAsync(long produtoId, CancellationToken ct);
     [Put("/fichas-tecnicas/{produtoId}")] Task<long> SalvarFichaAsync(long produtoId, [Body] SalvarFicha comando, CancellationToken ct);
     [Get("/producoes")] Task<Pagina<ProducaoDto>> ProducoesAsync(int pagina, CancellationToken ct);
     [Post("/producoes")] Task<long> ProduzirAsync([Body] RegistrarProducao comando, CancellationToken ct);

@@ -119,7 +119,7 @@ Fichas técnicas e estoque podem esperar. Sem eles, o serviço é vendido e só 
 | [Guia de uso](docs/guia-de-uso.md) | Quem usa |
 | [Instalação detalhada](docs/instalacao.md) | Quem instala |
 | [LGPD](docs/lgpd.md) | Quem responde pela casa |
-| [ERS 1.0, em PDF](docs/ers/ERS-LavaRapidoMRP-1.0.pdf) | Requisitos, regras, telas e dicionário de dados |
+| [ERS 1.1, em PDF](docs/ers/ERS-LavaRapidoMRP-1.1.pdf) | Requisitos, regras, telas e dicionário de dados |
 | [Arquitetura](docs/arquitetura.md), [modelo de dados](docs/modelo-de-dados.md), [rastreabilidade](docs/rastreabilidade.md) | Quem desenvolve |
 | [CLAUDE.md](CLAUDE.md) | Plano, decisões e convenções |
 

@@ -3,7 +3,7 @@ namespace LavaRapidoMRP.Domain.Comum;
 // Os nomes são gravados no banco em maiúsculas (ver CHECKs em Sql/migrations).
 #pragma warning disable CA1707
 public enum NivelAcesso { ADMINISTRADOR, ATENDENTE }
-public enum TipoProduto { INSUMO, MERCADORIA, PRE_PREPARO, SERVICO, COMBO }
+public enum TipoProduto { INSUMO, MERCADORIA, PRE_PREPARO, SERVICO, COMBO, FICHA }
 public enum SituacaoTributaria { NAO_INCIDENTE, SERVICO, SUBSTITUICAO_TRIBUTARIA, ISENTO, TRIBUTADO }
 public enum TipoMeioPagamento { DINHEIRO, PIX, CARTAO_DEBITO, CARTAO_CREDITO, CHEQUE }
 public enum TipoTitulo { PAGAR, RECEBER }

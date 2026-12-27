@@ -46,6 +46,7 @@ RF=[
 ('RF_F31','Recalcular custos quando um insumo muda de preço','Oculto','Fundamental','Adaptado','UC26, UC28','automático','','A'),
 ('RF_F32','Autenticar usuários','Evidente','Fundamental','Adaptado','UC01','Entrar','/auth/login','A N'),
 ('RF_F33','Conectar o celular por código QR','Evidente','Fundamental','Novo','UC37','Usar no celular','','A N'),
+('RF_F34','Criar fichas com nome, usá-las em vários serviços e ver custo e preço por tipo de veículo','Evidente','Fundamental','Novo','UC25','Serviços > Fichas técnicas','/fichas-tecnicas','A N'),
 ('RF_F44','Publicar aviso de privacidade','Evidente','Fundamental','Adaptado','UC36','Privacidade','/privacidade/aviso','A N'),
 ('RF_F45','Atender pedidos sobre dados pessoais','Evidente','Fundamental','Adaptado','UC36','Ajustes > Privacidade; cadastro do cliente','/privacidade','A N'),
 ('RF_F40','Emitir nota de serviço ou cupom fiscal','Evidente','Fundamental','Adiado','–','','',''),
@@ -72,11 +73,11 @@ RN=[
 ('RN05','Veículo e clientes','Um cliente pode ter vários veículos, e um veículo, vários clientes. Cadastrar uma placa que já existe liga o cliente ao mesmo veículo. Desligar encerra o vínculo e preserva o histórico.'),
 ('RN06','Um atendimento por carro','Um veículo não pode ter dois atendimentos em andamento.'),
 ('RN07','Preço por tipo de veículo','Preço = preço do serviço × fator do tipo, arredondado para reais inteiros. Um serviço pode ter preço ou tempo próprio para um tipo, e então ele vale no lugar do fator. Mercadoria tem preço único.'),
-('RN08','Tempo e gasto por tipo','Duração = duração do serviço × fator de tempo. Gasto de produto = ficha técnica × fator de consumo. O tempo do combo é a soma dos serviços escolhidos.'),
+('RN08','Tempo e gasto por tipo','Duração = duração do serviço × fator de tempo. Gasto de produto = ficha técnica × fator de consumo, salvo quando há ficha com nome escolhida para o tipo (RN35). O tempo do combo é a soma dos serviços escolhidos.'),
 ('RN09','Etapas do carro','Fila → Lavando → Pronto → Entregue. Cada etapa só vem depois da anterior. “Desfazer” volta uma etapa, exceto depois da entrega. Um box recebe um carro por vez.'),
 ('RN10','Encerramento','O atendimento encerra com saldo zero e carro entregue. Entregar sem receber é permitido: o valor continua em aberto. O total não pode ficar abaixo do que já foi recebido.'),
 ('RN11','Composição','Uma ficha pode usar outra em qualquer profundidade, mas nunca a si mesma. Combo não entra em ficha nem em outro combo.'),
-('RN12','Baixa de estoque','Insumo, mercadoria e pré-preparo baixam o próprio saldo. Serviço não tem saldo: desce a composição até chegar a um desses três. A baixa ocorre quando o serviço é lançado.'),
+('RN12','Baixa de estoque','Insumo, mercadoria e pré-preparo baixam o próprio saldo. Serviço e ficha com nome não têm saldo: desce a composição até chegar a um desses três. A baixa ocorre quando o serviço é lançado.'),
 ('RN13','Saldo nunca negativo','Uma operação que deixaria qualquer produto com saldo negativo é recusada por inteiro, e o sistema informa o disponível.'),
 ('RN14','Estorno fiel','Cancelar com o carro na fila devolve exatamente o que foi baixado, mesmo que a ficha tenha mudado. Depois que a lavagem começa, o produto já foi gasto e não volta.'),
 ('RN15','Consumo e custo da ficha','Consumo = quantidade × fator de perda (mínimo 1). Custo por unidade = soma dos itens ÷ rendimento. A mão de obra (duração × valor da hora) aparece ao lado, sem entrar no estoque.'),
@@ -98,7 +99,8 @@ RN=[
 ('RN31','Classificação dos serviços','Vende bem o item com pelo menos 70% da média de vendas da categoria dele; rende bem o que tem margem igual ou maior que a média ponderada. São sempre 4 semanas.'),
 ('RN32','Pontualidade','Uma corrida está no horário se termina até 10 minutos depois do combinado. Conta como “de primeira” a que saiu uma vez só.'),
 ('RN33','Dados pessoais','Só são pedidos os dados que servem ao atendimento. O endereço das corridas é apagado 180 dias depois. Eliminar um cliente remove nome, contatos, endereço e a placa que era só dele, e preserva as vendas sem identificação.'),
-('RN34','Guarda obrigatória','Fornecedores e motoristas não são eliminados pelo sistema, porque há documentos fiscais e de pagamento com prazo legal.')]
+('RN34','Guarda obrigatória','Fornecedores e motoristas não são eliminados pelo sistema, porque há documentos fiscais e de pagamento com prazo legal.'),
+('RN35','Ficha com nome','Escrita uma vez, serve a vários serviços. Escolhida para um tipo de veículo, substitui a ficha do serviço e vale exatamente como escrita, sem fator de consumo. Usada como item da ficha do serviço, segue o fator, menos nos itens contados em unidades. Não é vendida, não tem saldo e não pode ser excluída enquanto estiver em uso. Exemplo: LAVAGEM-HATCH-PEQUENO com 800 ml de shampoo diluído, 1 sachê perfumado e 10 g de cera.')]
 RNF=[
 ('RNF01','Uso no celular','Toda a operação do dia deve caber em uma tela de 390 pontos de largura, com botões grandes e sem rolagem lateral.','Todas as telas abertas em 390 e 1.366 pontos no Firefox'),
 ('RNF02','Tolerância a falhas','Cada gravação ocorre por inteiro ou não ocorre.','Testes automáticos com recusa no meio da operação'),

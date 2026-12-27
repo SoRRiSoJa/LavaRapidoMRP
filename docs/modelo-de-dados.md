@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Os scripts em `Sql/migrations` são a referência. O dicionário completo está no apêndice C da [ERS](ers/ERS-LavaRapidoMRP-1.0.pdf).
+Os scripts em `Sql/migrations` são a referência. O dicionário completo está no apêndice C da [ERS](ers/ERS-LavaRapidoMRP-1.1.pdf).
 
 ```mermaid
 erDiagram
@@ -46,6 +46,7 @@ erDiagram
 - **`agendamento_item.preco_unitario`.** É o preço combinado, que vale na chegada.
 - **`corrida`** liga-se ao agendamento, à venda ou aos dois: a busca nasce antes de a venda existir.
 - **`ficha_tecnica`** é única para serviços e soluções diluídas, versionada e recursiva.
+- **Ficha com nome** é um `produto` do tipo `FICHA`, sem saldo e sem preço. Assim ela usa as mesmas versões e a mesma conta das outras fichas. `produto_categoria_veiculo.ficha_id` diz qual vale para um serviço em um tipo de veículo.
 - **`movimento_estoque`** é o razão do estoque. Ajuste é um movimento, e o estorno se apoia nele.
 - **`titulo`** reúne contas a pagar e a receber.
 - **`pessoa`** é comum a cliente, fornecedor e motorista. Celular (WhatsApp) e telefone residencial são colunas dela.

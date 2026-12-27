@@ -21,7 +21,7 @@ public sealed class ProdutoRepository(SessaoDb db, IUsuarioAtual usuario) : IPro
             from produto p join grupo g on g.id = p.grupo_id
             where (p.ativo or @IncluirInativos)
               and (@busca::text is null or normalizar(p.descricao) like normalizar(@busca) or p.codigo_referencia ilike @busca or p.gtin like @busca)
-              and (@tipos::text[] is null or p.tipo = any(@tipos::text[]))
+              and (case when @tipos::text[] is null then p.tipo <> 'FICHA' else p.tipo = any(@tipos::text[]) end)
               and (@GrupoId::bigint is null or p.grupo_id = @GrupoId)
               and (not @EstoqueBaixo or p.estoque_atual < p.estoque_minimo)
             """, "p.descricao, p.id", p, pagina, ct);
@@ -35,6 +35,9 @@ public sealed class ProdutoRepository(SessaoDb db, IUsuarioAtual usuario) : IPro
         produto.Excecoes = [.. (await db.ListarAsync<ExcecaoLinha>("select * from produto_categoria_veiculo where produto_id = @id order by categoria_id", new { id }, ct)).Select(e => e.Excecao)];
         return produto;
     }
+
+    public Task<bool> FichasProntasAsync(IReadOnlyCollection<long> ids, CancellationToken ct) => db.ValorAsync<bool>(
+        "select count(*) = cardinality(@ids) from produto p where p.id = any(@ids) and p.tipo = 'FICHA' and p.ativo and exists (select 1 from ficha_tecnica f where f.produto_id = p.id and f.ativo)", new { ids = ids.ToArray() }, ct);
 
     public async Task<IReadOnlyDictionary<long, ExcecaoCategoria>> ExcecoesAsync(long[] produtoIds, long categoriaId, CancellationToken ct) =>
         (await db.ListarAsync<ExcecaoLinha>("select * from produto_categoria_veiculo where produto_id = any(@produtoIds) and categoria_id = @categoriaId", new { produtoIds, categoriaId }, ct))
@@ -65,7 +68,7 @@ public sealed class ProdutoRepository(SessaoDb db, IUsuarioAtual usuario) : IPro
         var p = new
         {
             d.Id, codigo = Sql.Nulo(d.CodigoReferencia), descricao = d.Descricao.Trim(), gtin = Sql.Nulo(d.Gtin), tipo = d.Tipo.ToString(), unidade = d.UnidadeMedida.ToString(),
-            d.QtdeEmbalagem, ncm = Sql.Nulo(d.Ncm), d.PrecoCusto, d.PrecoVenda, d.EstoqueMinimo, d.GrupoId, duracao = d.Tipo == TipoProduto.SERVICO ? d.DuracaoMin : 0
+            d.QtdeEmbalagem, ncm = Sql.Nulo(d.Ncm), d.PrecoCusto, d.PrecoVenda, d.EstoqueMinimo, d.GrupoId, d.Ativo, duracao = d.Tipo == TipoProduto.SERVICO ? d.DuracaoMin : 0
         };
         // Custo de pré-preparo, ficha e combo é calculado; só insumo e mercadoria aceitam valor digitado.
         var id = await db.ValorAsync<long>(d.Id is null
@@ -78,7 +81,7 @@ public sealed class ProdutoRepository(SessaoDb db, IUsuarioAtual usuario) : IPro
             : """
               update produto set codigo_referencia = coalesce(@codigo, codigo_referencia), descricao = @descricao, gtin = @gtin, tipo = @tipo, unidade_medida = @unidade,
                      qtde_embalagem = @QtdeEmbalagem, ncm = @ncm, preco_custo = case when @tipo in ('INSUMO', 'MERCADORIA') then @PrecoCusto else preco_custo end,
-                     preco_venda = @PrecoVenda, estoque_minimo = @EstoqueMinimo, grupo_id = @GrupoId, duracao_min = @duracao, atualizado_em = now()
+                     preco_venda = @PrecoVenda, estoque_minimo = @EstoqueMinimo, grupo_id = @GrupoId, duracao_min = @duracao, ativo = @Ativo, atualizado_em = now()
                where id = @Id returning id
               """, p, ct);
         var t = d.Tributacao;
@@ -98,9 +101,9 @@ public sealed class ProdutoRepository(SessaoDb db, IUsuarioAtual usuario) : IPro
         }, ct);
         await db.ExecutarAsync("delete from produto_categoria_veiculo where produto_id = @id", new { id }, ct);
         if (d.Tipo is TipoProduto.SERVICO or TipoProduto.COMBO)
-            foreach (var e in d.Excecoes.Where(e => e.PrecoVenda is not null || (e.DuracaoMin is not null && d.Tipo == TipoProduto.SERVICO)))
-                await db.ExecutarAsync("insert into produto_categoria_veiculo (produto_id, categoria_id, preco_venda, duracao_min) values (@id, @CategoriaId, @PrecoVenda, @minutos)",
-                    new { id, e.CategoriaId, e.PrecoVenda, minutos = d.Tipo == TipoProduto.SERVICO ? e.DuracaoMin : null }, ct);
+            foreach (var e in d.Excecoes.Where(e => e.PrecoVenda is not null || (d.Tipo == TipoProduto.SERVICO && (e.DuracaoMin is not null || e.FichaId is not null))))
+                await db.ExecutarAsync("insert into produto_categoria_veiculo (produto_id, categoria_id, preco_venda, duracao_min, ficha_id) values (@id, @CategoriaId, @PrecoVenda, @minutos, @ficha)",
+                    new { id, e.CategoriaId, e.PrecoVenda, minutos = d.Tipo == TipoProduto.SERVICO ? e.DuracaoMin : null, ficha = d.Tipo == TipoProduto.SERVICO ? e.FichaId : null }, ct);
         return id;
     }
 
@@ -145,6 +148,7 @@ public sealed class ProdutoRepository(SessaoDb db, IUsuarioAtual usuario) : IPro
         public long CategoriaId { get; init; }
         public decimal? PrecoVenda { get; init; }
         public int? DuracaoMin { get; init; }
-        public ExcecaoCategoria Excecao => new(CategoriaId, PrecoVenda, DuracaoMin);
+        public long? FichaId { get; init; }
+        public ExcecaoCategoria Excecao => new(CategoriaId, PrecoVenda, DuracaoMin, FichaId);
     }
 }
