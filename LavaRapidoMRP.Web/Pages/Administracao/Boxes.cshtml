@@ -1,0 +1,7 @@
+@page
+@model BoxesModel
+@{ ViewData["Title"] = "Boxes"; }
+<header class="cabecalho"><div><h1>Boxes</h1><p>Os lugares onde um carro é lavado. Quantos carros a agenda aceita ao mesmo tempo se define em <a href="/Administracao/Horarios">Horários</a>.</p></div></header>
+<div class="lado"><div class="rolagem"><table class="tabela"><thead><tr><th>Box</th><th></th></tr></thead><tbody>@foreach (var b in Model.Lista) { <tr class="@(b.Ativo ? "" : "apagado")"><td><a href="?id=@b.Id">@b.Nome</a></td><td><partial name="_Ativo" model="(b.Id, b.Ativo)" /></td></tr> }</tbody></table></div>
+<form method="post" class="bloco"><h2>@(Model.Dados.Id is null ? "Novo box" : "Alterar box")</h2><partial name="_Erros" /><input type="hidden" asp-for="Dados.Id"><campo asp-for="Dados.Nome" rotulo="Nome" obrigatorio="true" ctl-maxlength="40" />
+    <div class="acoes">@if (Model.Dados.Id is not null) { <a class="botao" href="/Administracao/Boxes">Voltar</a> }<button class="botao principal">Salvar</button></div></form></div>

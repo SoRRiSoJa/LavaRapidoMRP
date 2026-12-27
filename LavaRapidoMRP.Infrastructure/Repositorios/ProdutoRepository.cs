@@ -41,9 +41,12 @@ public sealed class ProdutoRepository(SessaoDb db, IUsuarioAtual usuario) : IPro
         .ToDictionary(e => e.ProdutoId, e => e.Excecao);
 
     public Task<IReadOnlyList<ProdutoVendavel>> VendaveisAsync(CancellationToken ct) => db.ListarAsync<ProdutoVendavel>("""
-        select p.id, p.codigo_referencia, p.descricao, p.tipo, g.descricao as grupo, p.preco_venda, p.duracao_min, p.estoque_atual from produto p join grupo g on g.id = p.grupo_id
+        with procura as (  -- o grupo mais pedido aparece primeiro: menos rolagem no celular
+            select p.grupo_id, count(*) as vezes from venda_item i join produto p on p.id = i.produto_id
+             where not i.cancelado and i.lancado_em > now() - interval '60 days' group by p.grupo_id)
+        select p.id, p.codigo_referencia, p.descricao, p.tipo, g.descricao as grupo, p.preco_venda, p.duracao_min, p.estoque_atual from produto p join grupo g on g.id = p.grupo_id left join procura m on m.grupo_id = g.id
          where p.ativo and p.preco_venda > 0 and p.tipo in ('SERVICO', 'COMBO', 'MERCADORIA') and (p.tipo <> 'COMBO' or exists (select 1 from combo_item c where c.combo_id = p.id))
-         order by array_position(array['SERVICO', 'COMBO', 'MERCADORIA'], p.tipo::text), g.descricao, p.preco_venda, p.descricao
+         order by array_position(array['SERVICO', 'COMBO', 'MERCADORIA'], p.tipo::text), coalesce(m.vezes, 0) desc, g.descricao, p.preco_venda, p.descricao
         """, null, ct);
 
     public Task<Produto?> BuscarAsync(long id, CancellationToken ct) => db.ObterAsync<Produto>($"select {ColunasEntidade} from produto where id = @id", new { id }, ct);

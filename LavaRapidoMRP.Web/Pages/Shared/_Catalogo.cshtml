@@ -1,0 +1,11 @@
+@model CatalogoForm
+@* Lista de serviços e mercadorias. O script busca os preços do tipo de veículo e guarda a escolha em "Itens". *@
+<div class="catalogo" data-catalogo data-categoria="@Model.Categoria" data-so-mercadoria="@(Model.SoMercadoria ? "sim" : null)">
+    <input type="hidden" name="Itens" value="@Model.Itens" data-itens>
+    <div class="campo"><label class="so-leitor" for="busca-catalogo">Buscar serviço ou produto</label><input type="search" id="busca-catalogo" placeholder="Buscar serviço ou produto" autocomplete="off"></div>
+    <p class="vazio" data-estado role="status">@(Model is { Categoria: null, SoMercadoria: false } ? "Escolha o tipo de veículo para ver os preços." : "Carregando preços…")</p>
+    <div data-lista></div>
+    @* Fica dentro do formulário da página, por isso não tem um próprio. *@
+    <dialog data-combo aria-labelledby="t-combo"><h2 id="t-combo"></h2><div data-etapas></div>
+        <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button type="button" class="botao principal" data-escolher>Adicionar</button></div></dialog>
+</div>

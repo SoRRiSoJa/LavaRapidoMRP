@@ -1,0 +1,12 @@
+@page
+@model RelatorioVeiculosModel
+@{ ViewData["Title"] = "Tipos de veículo"; var maior = Model.Tipos.Select(t => t.PorHora ?? 0).DefaultIfEmpty(1).Max(); }
+<header class="cabecalho"><div><h1>Tipos de veículo</h1><p>Quanto cada tipo traz e quanto ocupa do box. Rendimento por hora baixo pede fator de preço maior.</p></div></header>
+<partial name="_Periodo" model="Model" />
+@if (Model.Tipos.Count == 0) { <p class="vazio">Nenhum carro atendido no período.</p> }
+else
+{
+    <div class="rolagem"><table class="tabela"><thead><tr><th>Tipo</th><th class="n">Atendimentos</th><th class="n">Veículos diferentes</th><th class="n">Faturamento</th><th class="n">Ticket</th><th class="n">Tempo previsto</th><th class="n">Tempo real</th><th class="n">Por hora de box</th><th class="proporcao"><span class="so-leitor">Proporção</span></th></tr></thead><tbody>
+    @foreach (var t in Model.Tipos) { <tr><td>@t.Categoria</td><td class="n">@t.Atendimentos</td><td class="n">@t.Veiculos</td><td class="n">@t.Faturamento.Moeda()</td><td class="n">@t.Ticket.Moeda()</td><td class="n">@t.MinutosPrevistos.Minutos()</td><td class="n @(t.MinutosReais > t.MinutosPrevistos * 1.15m ? "alerta" : "")">@t.MinutosReais.Minutos()</td><td class="n">@t.PorHora.Moeda()</td><td class="proporcao"><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="@(maior > 0 ? ((t.PorHora ?? 0) / maior * 100).ToString("0.#", CultureInfo.InvariantCulture) : "0")" height="8" /></svg></td></tr> }</tbody></table></div>
+    <p class="legenda">Tempo real em destaque quando passa de 15% além do previsto: acerte o fator de tempo em <a href="/Administracao/Categorias">Tipos de veículo</a> ou a duração do serviço.</p>
+}

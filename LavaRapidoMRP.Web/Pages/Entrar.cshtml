@@ -1,0 +1,28 @@
+@page
+@model EntrarModel
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Entrar · LavaRapidoMRP</title>
+    <link rel="icon" href="~/icone.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="~/icone-180.png"><link rel="manifest" href="~/app.webmanifest">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+</head>
+<body class="entrada">
+<main>
+    <div class="fachada" aria-hidden="true"><img src="~/icone.svg" alt=""></div>
+    <form method="post">
+        <h1>LavaRapidoMRP</h1>
+        <p>Entre com seu usuário e senha.</p>
+        <partial name="_Erros" />
+        <input type="hidden" asp-for="Volta">
+        <campo asp-for="Login" rotulo="Usuário" obrigatorio="true" ctl-autocomplete="username" ctl-autocapitalize="none" ctl-autofocus="autofocus" />
+        <campo asp-for="Senha" rotulo="Senha" tipo="password" obrigatorio="true" ctl-autocomplete="current-password" />
+        <button class="botao principal" type="submit">Entrar</button>
+        <p><a href="/Privacidade">Aviso de privacidade</a></p>
+    </form>
+</main>
+</body>
+</html>

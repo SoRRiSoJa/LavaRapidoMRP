@@ -1,0 +1,18 @@
+@page "/Veiculos/{id:long}"
+@model VeiculoModel
+@{ var v = Model.Dados.Veiculo; ViewData["Title"] = v.Modelo; }
+<header class="cabecalho"><div><p class="volta"><a href="/Veiculos">Veículos</a></p><h1>@v.Marca @v.Modelo</h1><p>@v.Categoria@(v.Cor is null ? "" : $" {v.Cor.ToLowerInvariant()}")@(v.Ano is null ? "" : $", {v.Ano}")</p></div><span class="placa grande">@Formatos.Placa(v.Placa)</span></header>
+@if (v.Observacao is not null) { <p class="aviso atencao">@v.Observacao</p> }
+<div class="atendimento">
+    <section class="bloco"><h2>Visitas</h2>
+        @if (Model.Dados.Visitas.Count == 0) { <p class="vazio">Este veículo ainda não foi atendido.</p> }
+        <ul class="lista-toque">@foreach (var x in Model.Dados.Visitas) { <li><a href="/Garagem/Atendimento/@x.VendaId"><span><strong>@x.Servicos</strong><small>@x.Em.DataHora(), com @x.Cliente@(x.Quilometragem is { } km ? $", {km.ToString("N0", Formatos.Br)} km" : "")@(x.Avarias is null ? "" : $". {x.Avarias}")</small></span><span class="direita"><strong>@x.Total.Moeda()</strong></span></a></li> }</ul></section>
+    <div class="ao-lado"><section class="bloco"><h2>Clientes ligados a ele</h2><p class="legenda">Um carro pode ser de mais de uma pessoa, e uma pessoa pode ter vários carros.</p>
+            <ul class="lista-simples">@foreach (var c in Model.Dados.Clientes) { <li><span><a href="/Pessoas/clientes/Editar/@c.Id">@c.Nome</a><small>@Formatos.Telefone(c.Celular)</small></span><form method="post" asp-page-handler="Desvincular"><input type="hidden" name="clienteId" value="@c.Id"><button class="ligacao perigo" data-confirmar="@c.Nome não usa mais este veículo?">Desligar</button></form></li> }</ul>
+            <button type="button" class="botao" data-dialogo="dlg-vincular">Ligar outro cliente</button></section>
+        <div class="acoes"><a class="botao" href="/Veiculos/Editar/@v.Id">Alterar dados</a>@if (Model.Gerencia) { <partial name="_Ativo" model="(v.Id, v.Ativo)" /> }</div></div>
+</div>
+<dialog id="dlg-vincular" aria-labelledby="t-vincular"><form method="post" asp-page-handler="Vincular"><h2 id="t-vincular">Ligar outro cliente</h2>
+    <div class="quem" data-quem><input type="hidden" name="clienteId" data-cliente-id><input type="hidden" data-cliente-nome><p class="escolhido" data-escolhido hidden><span><strong data-nome></strong></span><button type="button" class="ligacao" data-trocar>Trocar</button></p>
+        <div data-buscar><div class="campo"><label for="busca-cliente">Cliente</label><input type="search" id="busca-cliente" placeholder="Nome, celular ou placa" autocomplete="off"></div><ul class="lista-toque" data-resultados aria-live="polite"></ul></div></div>
+    <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Ligar</button></div></form></dialog>

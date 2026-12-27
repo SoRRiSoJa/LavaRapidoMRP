@@ -26,7 +26,7 @@ public sealed class PainelRepository(SessaoDb db) : IPainelRepository
                    coalesce(sum(x.minutos) filter (where x.ate_agora and x.medido), 0)::numeric as minutos_previstos,
                    coalesce(sum(extract(epoch from x.entregue_em - x.aberta_em) / 60) filter (where x.ate_agora and x.medido), 0) as minutos_loja,
                    count(distinct x.fechada_em::date) filter (where x.ate_agora)::numeric as dias, count(distinct x.fechada_em::date)::numeric as dias_inteiro
-              from (select v.*, v.fechada_em <= j.fim as ate_agora, v.pronta_em > v.iniciada_em and t.minutos > 0 and v.entregue_em is not null as medido, t.custo, t.minutos
+              from (select v.*, v.fechada_em <= j.fim as ate_agora, v.pronta_em > v.iniciada_em + interval '3 minutes' and t.minutos > 0 and v.entregue_em is not null as medido, t.custo, t.minutos
                       from venda v join vw_venda_valor t on t.venda_id = v.id where v.status = 'FECHADA' and v.fechada_em >= j.inicio and v.fechada_em < j.fim_inteiro) x
          ) v
          cross join lateral (

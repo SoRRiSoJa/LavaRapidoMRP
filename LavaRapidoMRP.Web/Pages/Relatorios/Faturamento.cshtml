@@ -1,0 +1,15 @@
+@page
+@model FaturamentoModel
+@{
+    ViewData["Title"] = "Faturamento"; var d = Model.Dias; decimal total = d.Sum(x => x.Faturamento), custo = d.Sum(x => x.Custo), taxas = d.Sum(x => x.TaxasLevaTraz); int vendas = d.Sum(x => x.Vendas), carros = d.Sum(x => x.Carros), abertos = d.Count(x => x.Vendas > 0);
+    string Gasto(decimal c, decimal produtos) => produtos > 0 ? (c / produtos * 100).Pct() : "–";
+}
+<header class="cabecalho"><h1>Faturamento</h1></header>
+<partial name="_Periodo" model="Model" />
+@if (vendas == 0) { <p class="vazio">Nenhuma venda fechada no período.</p> }
+else
+{
+    <section class="bloco"><p class="numero">@total.Moeda()</p><p>@carros carros em @abertos dias abertos, @((carros / (decimal)abertos).ToString("0.0", Formatos.Br)) por dia. @(taxas > 0 ? $"{taxas.Moeda()} vieram do leva e traz. " : "")Os produtos gastos levaram @Gasto(custo, total - taxas) do faturamento.</p>
+        @Graficos.Barras("Faturamento por dia, em reais", [.. d.Select(x => new Barra(x.Dia.ToString("dd/MM"), x.Faturamento, $"{x.Dia.ToString("ddd dd/MM", Formatos.Br)}: {x.Faturamento.Moeda()}, {x.Carros} carros"))])</section>
+    <div class="rolagem"><table class="tabela"><thead><tr><th>Dia</th><th class="n">Carros</th><th class="n">Vendas</th><th class="n">Faturamento</th><th class="n">Leva e traz</th><th class="n">Produtos gastos</th><th class="n">Gasto</th></tr></thead><tbody>@foreach (var x in d.Reverse()) { <tr><td>@x.Dia.ToString("ddd dd/MM/yyyy", Formatos.Br)</td><td class="n">@x.Carros</td><td class="n">@x.Vendas</td><td class="n">@x.Faturamento.Moeda()</td><td class="n">@x.TaxasLevaTraz.Moeda()</td><td class="n">@x.Custo.Moeda()</td><td class="n">@Gasto(x.Custo, x.Faturamento - x.TaxasLevaTraz)</td></tr> }</tbody></table></div>
+}

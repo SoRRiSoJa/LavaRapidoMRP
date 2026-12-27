@@ -1,0 +1,11 @@
+@page
+@model VeiculosModel
+@{ ViewData["Title"] = "Veículos"; }
+<header class="cabecalho"><h1>Veículos</h1><a class="botao principal" href="/Veiculos/Editar">Novo veículo</a></header>
+<form method="get" class="filtros"><campo asp-for="Busca" rotulo="Placa, modelo ou cliente" tipo="search" classe="filtro busca-larga" /><campo asp-for="Inativos" rotulo="Incluir inativos" classe="filtro" /><button class="botao">Filtrar</button></form>
+@if (Model.Lista.Itens.Count == 0) { <p class="vazio">Nenhum veículo encontrado.</p> }
+else
+{
+    <ul class="lista-toque cartao">@foreach (var v in Model.Lista.Itens) { <li class="@(v.Ativo ? "" : "apagado")"><a href="/Veiculos/@v.Id">@Icones.Svg(Icones.DoVeiculo(v.Tipo))<span><strong>@v.Modelo<span class="placa">@Formatos.Placa(v.Placa)</span></strong><small>@v.Categoria@(v.Cor is null ? "" : $" {v.Cor.ToLowerInvariant()}"), @(v.Clientes ?? "sem cliente")</small></span><span class="direita"><strong>@v.Visitas @(v.Visitas == 1 ? "visita" : "visitas")</strong><small>@(v.UltimaVisita?.Local().ToString("dd/MM/yy", Formatos.Br) ?? "nunca veio")</small></span></a></li> }</ul>
+    <partial name="_Paginas" model="(Model.Lista.Numero, Model.Lista.TotalPaginas, Model.Lista.Total)" />
+}

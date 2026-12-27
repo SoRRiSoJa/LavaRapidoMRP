@@ -1,0 +1,9 @@
+@page
+@model BalcaoModel
+@{ ViewData["Title"] = "Venda sem carro"; ViewData["Focada"] = true; }
+<header class="cabecalho"><div><p class="volta"><a href="/Garagem">Garagem</a></p><h1>Venda sem carro</h1><p>Aromatizante, flanela, bebida. Para lavar um carro, use a <a href="/Garagem/Entrada">entrada</a>.</p></div></header>
+<form method="post" class="formulario"><partial name="_Erros" /><input type="hidden" asp-for="Chave">
+    <section class="bloco"><h2>Para quem</h2><partial name="_Quem" model="Model.Quem" /></section>
+    <section class="bloco"><h2>O que vai levar</h2><partial name="_Catalogo" model="new CatalogoForm(Model.Itens, null, true)" /></section>
+    <div class="acoes fixas resumo-itens" data-resumo><p aria-live="polite"><strong data-total>R$ 0,00</strong><span data-tempo>nenhum item</span></p><button class="botao principal">Vender</button></div>
+</form>

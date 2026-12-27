@@ -1,0 +1,33 @@
+@page "{id:long}"
+@model AgendamentoModel
+@{
+    var d = Model.Dados; var r = d.Resumo; var futuro = r.Status is StatusAgendamento.AGENDADO or StatusAgendamento.CONFIRMADO; var quando = DateOnly.FromDateTime(r.Inicio.Local());
+    ViewData["Title"] = r.Cliente; ViewData["Focada"] = futuro;
+    var zap = Formatos.WhatsApp(r.Celular, $"Olá, {r.Cliente.Split(' ')[0]}! Aqui é da {Model.Loja}. Confirmando: {r.Servicos} no seu {r.Modelo}, {(quando == Formatos.Hoje ? "hoje" : quando == Formatos.Hoje.AddDays(1) ? "amanhã" : quando.ToString("dddd, dd/MM", Formatos.Br))} às {r.Inicio.Hora()}. Tudo certo?");
+}
+<header class="cabecalho"><div><p class="volta"><a href="/Agenda?dia=@quando.ToString("yyyy-MM-dd")">Agenda</a></p><h1>@quando.ToString("dddd, d 'de' MMMM", Formatos.Br), @r.Inicio.Hora()</h1><p><a href="/Pessoas/clientes/Editar/@r.ClienteId">@r.Cliente</a>, <a href="/Veiculos/@r.VeiculoId">@r.Modelo</a></p></div><span class="situacao @r.Status.ToString().ToLowerInvariant()">@r.Status.Rotulo()</span></header>
+@if (r.Motivo is not null) { <p class="aviso atencao">@r.Motivo</p> }
+<div class="atendimento"><section class="bloco"><h2>Combinado</h2><dl class="totais">
+    @foreach (var i in d.Itens) { <div><dt>@i.Produto@if (i.Escolhas is not null) { <small>@i.Escolhas</small> }</dt><dd>@((i.Quantidade * i.PrecoUnitario).Moeda())</dd></div> }
+    @if (r.LevaTraz is { } m) { <div><dt>@m.Rotulo()<small>@r.DistanciaKm.Km()</small></dt><dd>@r.TaxaLevaTraz.Moeda()</dd></div> }
+    <div class="saldo"><dt>Total</dt><dd>@r.Total.Moeda()</dd></div></dl>
+    <p class="legenda">Previsão de término às @r.Fim.Hora(), @r.Minutos.Minutos() de trabalho.@(r.Observacao is null ? "" : $" {r.Observacao}")</p></section>
+<div class="ao-lado">
+    @if (futuro && zap is not null) { <a class="botao zap" href="@zap" target="_blank" rel="noopener">@Icones.Svg("message-circle")Pedir confirmação</a> }
+    @if (d.Corridas.Count > 0) { <section class="bloco"><h2><a href="/Corridas">Leva e traz</a></h2><dl class="totais textos">@foreach (var c in d.Corridas) { <div><dt>@c.Tipo.Rotulo(), @c.PrometidaPara.Hora()</dt><dd>@c.Status.Rotulo()</dd></div> }</dl></section> }
+    <div class="acoes">
+        @if (r.Status == StatusAgendamento.AGENDADO) { <form method="post" asp-page-handler="Confirmar"><button class="ligacao">Marcar como confirmado</button></form> }
+        @if (futuro) { <button type="button" class="ligacao" data-dialogo="dlg-remarcar">Remarcar</button><button type="button" class="ligacao perigo" data-dialogo="dlg-cancelar">Cancelar</button> }
+        @if (futuro && r.Inicio.ToUniversalTime() < DateTime.UtcNow) { <form method="post" asp-page-handler="Falta"><button class="ligacao perigo" data-confirmar="Registrar que @r.Cliente não veio?">Não veio</button></form> }
+        @if (r.VendaId is { } venda) { <a class="botao" href="/Garagem/Atendimento/@venda">Ver o atendimento</a> }
+    </div></div></div>
+@if (futuro)
+{
+    <div class="acoes fixas"><a class="botao principal" href="/Garagem/Entrada?agendamento=@r.Id">O carro chegou</a></div>
+    <dialog id="dlg-remarcar" aria-labelledby="t-remarcar"><form method="post" asp-page-handler="Remarcar"><h2 id="t-remarcar">Remarcar</h2><p>O preço combinado continua o mesmo.</p>
+        <div class="campo"><label for="inicio">Novo horário</label><input type="datetime-local" id="inicio" name="inicio" value="@r.Inicio.Local().ToString("yyyy-MM-ddTHH:mm")" step="900" required></div>
+        <label class="marcar"><input type="checkbox" name="encaixe" value="true"><span>Encaixar mesmo se estiver ocupado</span></label>
+        <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Remarcar</button></div></form></dialog>
+    <dialog id="dlg-cancelar" aria-labelledby="t-cancelar"><form method="post" asp-page-handler="Cancelar"><h2 id="t-cancelar">Cancelar agendamento</h2><div class="campo"><label for="motivo">Motivo <span class="opcional">opcional</span></label><input id="motivo" name="motivo" maxlength="180"></div>
+        <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao perigo">Cancelar agendamento</button></div></form></dialog>
+}

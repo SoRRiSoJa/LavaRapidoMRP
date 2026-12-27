@@ -53,7 +53,7 @@ public sealed class RelatorioRepository(SessaoDb db) : IRelatorioRepository
 
     public Task<IReadOnlyList<CategoriaAtendida>> VeiculosAsync(DateOnly de, DateOnly ate, CancellationToken ct) => db.ListarAsync<CategoriaAtendida>("""
         select k.descricao as categoria, k.tipo, count(*)::int as atendimentos, count(distinct v.veiculo_id)::int as veiculos, sum(v.valor_total) as faturamento, round(sum(x.custo), 2) as custo,
-               round(avg(nullif(x.minutos, 0)), 1) as minutos_previstos, round((avg(extract(epoch from v.pronta_em - v.iniciada_em) / 60))::numeric, 1) as minutos_reais
+               round(avg(nullif(x.minutos, 0)), 1) as minutos_previstos, round((avg(extract(epoch from v.pronta_em - v.iniciada_em) / 60) filter (where v.pronta_em > v.iniciada_em + interval '3 minutes'))::numeric, 1) as minutos_reais
           from venda v join categoria_veiculo k on k.id = v.categoria_veiculo_id join vw_venda_valor x on x.venda_id = v.id
          where v.status = 'FECHADA' and v.fechada_em >= @de::date and v.fechada_em < @ate::date + 1 group by k.id order by faturamento desc, k.ordem
         """, new { de, ate }, ct);

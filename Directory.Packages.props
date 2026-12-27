@@ -16,6 +16,7 @@
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <!-- Toda chamada HTTP de saída passa por uma interface Refit (MIT). -->
     <PackageVersion Include="Refit" Version="18.2.1" />
+    <PackageVersion Include="QRCoder" Version="1.10.0" />
     <PackageVersion Include="Refit.HttpClientFactory" Version="18.2.1" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />
     <!-- Leitura de placa dentro do servidor (MIT). -->

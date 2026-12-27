@@ -1,0 +1,30 @@
+@page
+@model AgendaModel
+@{
+    ViewData["Title"] = "Agenda"; var dia = Model.Escolhido; var info = Model.Dados.Dias.First(x => x.Data == dia);
+    var lista = Model.Dados.Agendamentos.Where(a => DateOnly.FromDateTime(a.Inicio.Local()) == dia).OrderBy(a => a.Inicio).ToList();
+    string U(DateOnly d) => $"/Agenda?dia={d:yyyy-MM-dd}";
+}
+<header class="cabecalho"><div><h1>Agenda</h1><p>@dia.ToString("dddd, d 'de' MMMM", Formatos.Br)</p></div><a class="botao principal" href="/Agenda/Novo?dia=@dia.ToString("yyyy-MM-dd")">@Icones.Svg("plus")Agendar</a></header>
+<nav class="semana" aria-label="Dias da semana">
+    <a class="botao-icone" href="@U(dia.AddDays(-7))" aria-label="Semana anterior">‹</a>
+    <ol>@foreach (var d in Model.Dados.Dias)
+    {
+        var n = Model.Dados.Agendamentos.Count(a => DateOnly.FromDateTime(a.Inicio.Local()) == d.Data && a.Status is not (StatusAgendamento.CANCELADO or StatusAgendamento.NAO_COMPARECEU));
+        <li><a href="@U(d.Data)" aria-current="@(d.Data == dia ? "date" : null)" class="@(d.Aberto ? "" : "fechado") @(d.Data == Formatos.Hoje ? "hoje" : "")" aria-label="@d.Data.ToString("dddd, d 'de' MMMM", Formatos.Br): @(d.Aberto ? $"{n} marcados, {d.PctOcupado:0}% ocupado" : "fechado")">
+            <span>@Formatos.Br.DateTimeFormat.GetAbbreviatedDayName(d.Data.DayOfWeek).TrimEnd('.')</span><strong>@d.Data.Day</strong>
+            <svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="trilho" width="100" height="6" /><rect width="@Math.Min(d.PctOcupado, 100).ToString("0", CultureInfo.InvariantCulture)" height="6" /></svg></a></li>
+    }</ol>
+    <a class="botao-icone" href="@U(dia.AddDays(7))" aria-label="Próxima semana">›</a>
+</nav>
+<p class="resumo">@if (info.Bloqueio is not null) { <text>Fechado: @info.Bloqueio</text> } else if (!info.Aberto) { <text>A loja não abre neste dia.</text> } else { <text>Aberto das @info.Abre!.Value.ToString("HH:mm") às @info.Fecha!.Value.ToString("HH:mm"), @info.PctOcupado.ToString("0", Formatos.Br)% do tempo comprometido</text> }</p>
+@if (lista.Count == 0) { <p class="vazio">Nenhum horário marcado.</p> }
+else
+{
+    <ol class="dia">@foreach (var a in lista)
+    {
+        var fora = a.Status is StatusAgendamento.CANCELADO or StatusAgendamento.NAO_COMPARECEU;
+        <li class="@(fora ? "fora" : "")"><time>@a.Inicio.Hora()<small>@a.Fim.Hora()</small></time>
+            <a href="/Agenda/Ver/@a.Id"><span><strong>@a.Cliente</strong><span class="situacao @a.Status.ToString().ToLowerInvariant()">@a.Status.Rotulo()</span></span><small>@a.Modelo, @Formatos.Placa(a.Placa)</small><small>@a.Servicos</small><small>@a.Total.Moeda()@(a.LevaTraz is { } m ? $", {m.Rotulo().ToLowerInvariant()}" : "")</small></a></li>
+    }</ol>
+}

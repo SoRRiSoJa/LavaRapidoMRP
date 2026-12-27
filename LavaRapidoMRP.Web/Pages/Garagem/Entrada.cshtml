@@ -1,0 +1,106 @@
+@page
+@model CheckInModel
+@{ ViewData["Title"] = "Entrada"; ViewData["Focada"] = !Model.Lendo; }
+@if (Model.Lendo)
+{
+    <header class="cabecalho"><div><h1>Dar entrada</h1><p>Aponte para a placa e tire a foto. O sistema lê e mostra de quem é o carro.</p></div></header>
+    <div class="ler-placa">
+        <form method="post" asp-page-handler="Ler" enctype="multipart/form-data" data-foto-placa>
+            <label class="disparo" for="foto">@Icones.Svg("camera")<strong>Fotografar a placa</strong><span>Enquadre só a placa, sem reflexo do sol</span></label>
+            <input type="file" id="foto" name="foto" accept="image/*" capture="environment" class="so-leitor" required>
+            <p class="lendo" data-lendo role="status" hidden>Lendo a placa…</p>
+            <noscript><button class="botao principal cheio">Enviar foto</button></noscript>
+        </form>
+        <form method="get" class="bloco digitar-placa">
+            <div class="campo"><label for="placa">Ou digite a placa</label>
+                <input id="placa" name="placa" class="placa-campo" maxlength="8" placeholder="ABC1D23" autocomplete="off" autocapitalize="characters" spellcheck="false" required data-placa></div>
+            <button class="botao principal">Continuar</button>
+        </form>
+        <p><a href="/Garagem/Entrada?semPlaca=true">Veículo sem placa</a></p>
+    </div>
+    @if (Model.Esperados.Count > 0)
+    {
+        <section><h2>Esperados hoje</h2><ul class="lista-toque">
+            @foreach (var a in Model.Esperados)
+            {
+                <li><a href="/Garagem/Entrada?agendamento=@a.Id"><span><strong>@a.Inicio.Hora() @a.Modelo</strong><small>@a.Cliente, @Formatos.Placa(a.Placa). @a.Servicos</small></span><span class="situacao">@(a.LevaTraz is ModoLevaTraz.BUSCAR or ModoLevaTraz.BUSCAR_E_ENTREGAR ? "buscar" : "chegou?")</span></a></li>
+            }
+        </ul></section>
+    }
+}
+else if (Model.Agendado is { } ag)
+{
+    var r = ag.Resumo;
+    <header class="cabecalho"><div><p class="volta"><a href="/Garagem/Entrada">Entrada</a></p><h1>@r.Cliente chegou</h1><p>@r.Modelo, marcado para @r.Inicio.Hora()</p></div></header>
+    <form method="post" class="formulario"><partial name="_Erros" />
+        <input type="hidden" name="agendamento" value="@r.Id"><input type="hidden" asp-for="Chave">
+        <section class="bloco"><h2>Combinado</h2><dl class="totais">
+            @foreach (var i in ag.Itens) { <div><dt>@i.Produto@if (i.Escolhas is not null) { <small>@i.Escolhas</small> }</dt><dd>@((i.Quantidade * i.PrecoUnitario).Moeda())</dd></div> }
+            @if (r.TaxaLevaTraz > 0) { <div><dt>@r.LevaTraz!.Rotulo()</dt><dd>@r.TaxaLevaTraz.Moeda()</dd></div> }
+            <div class="saldo"><dt>Total</dt><dd>@r.Total.Moeda()</dd></div></dl>
+            @if (r.LevaTraz is ModoLevaTraz.BUSCAR or ModoLevaTraz.BUSCAR_E_ENTREGAR) { <p class="aviso atencao">Este carro seria buscado. Se o cliente trouxe, a busca é cancelada e sai do preço.</p> }
+        </section>
+        @{ await Estado(); }
+        <div class="acoes fixas"><a class="botao" href="/Agenda/Ver/@r.Id">Ver agendamento</a><button class="botao principal">Registrar entrada</button></div>
+    </form>
+}
+else
+{
+    var id = Model.Identificacao; var v = id?.Veiculo; var fraca = Model.Confianca is { } c && c < CheckInModel.LeituraSegura;
+    <header class="cabecalho"><div><p class="volta"><a href="/Garagem/Entrada">Ler outra placa</a></p><h1>@(v is not null ? v.Modelo : id is not null ? "Carro novo na casa" : "Veículo sem placa")</h1>
+        @if (v is not null) { <p>@string.Join(", ", new[] { v.Categoria, v.Cor?.ToLowerInvariant(), v.Visitas == 0 ? "primeira visita" : $"{v.Visitas} {(v.Visitas == 1 ? "visita" : "visitas")}" }.Where(x => x is not null))</p> }</div>
+        @if (id is not null) { <span class="placa grande">@Formatos.Placa(id.Placa)</span> }</header>
+    @if (id is not null && Model.Lida is not null)
+    {
+        <form method="get" class="conferir @(fraca ? "aviso atencao" : "")"><p>@(fraca ? "A foto não ficou nítida. Confira a placa antes de continuar." : "Placa lida da foto. Está certa?")</p>
+            <div class="linha"><input name="placa" value="@id.Placa" class="placa-campo" maxlength="8" aria-label="Placa" autocapitalize="characters" autocomplete="off" data-placa><button class="botao">Corrigir</button></div></form>
+    }
+    @if (id?.VendaAberta is { } aberta)
+    {
+        <section class="bloco"><h2>Este carro já está em atendimento</h2><a class="botao principal" href="/Garagem/Atendimento/@aberta">Abrir o atendimento</a></section>
+    }
+    else
+    {
+        @foreach (var a in id?.Agendamentos ?? [])
+        {
+            <a class="aviso destaque-agenda" href="/Garagem/Entrada?agendamento=@a.Id&lida=@Model.Lida&confianca=@Model.Confianca?.ToString(CultureInfo.InvariantCulture)"><strong>Marcado para @a.Inicio.Hora()</strong><span>@a.Cliente: @a.Servicos, @a.Total.Moeda(). Tocar para usar o agendamento.</span></a>
+        }
+        <form method="post" class="formulario" data-atendimento><partial name="_Erros" />
+            <input type="hidden" name="placa" value="@Model.PlacaBuscada"><input type="hidden" name="lida" value="@Model.Lida"><input type="hidden" name="confianca" value="@Model.Confianca?.ToString("0.0", Formatos.Br)"><input type="hidden" name="semPlaca" value="@(Model.SemPlaca ? "true" : "false")">
+            <input type="hidden" asp-for="Chave"><input type="hidden" name="Quem.Placa" value="@Model.Quem.Placa">
+            @if (v is not null) { <input type="hidden" name="Quem.VeiculoId" value="@v.Id"><input type="hidden" name="Quem.CategoriaId" value="@v.CategoriaId"> }
+            else
+            {
+                <section class="bloco"><h2>O veículo</h2><div class="campos">
+                    <campo asp-for="Quem.CategoriaId" rotulo="Tipo" opcoes="Model.Categorias" vazio="Escolha" obrigatorio="true" ajuda="Define preço e tempo." ctl-data-categoria="sim" />
+                    <campo asp-for="Quem.Modelo" rotulo="Modelo" obrigatorio="true" ctl-placeholder="Onix, HB20, CG 160" ctl-maxlength="60" ctl-autocomplete="off" />
+                    <campo asp-for="Quem.Cor" rotulo="Cor" ctl-maxlength="30" ctl-autocomplete="off" /><campo asp-for="Quem.Marca" rotulo="Marca" ctl-maxlength="40" ctl-autocomplete="off" />
+                </div></section>
+            }
+            <section class="bloco"><h2>De quem é</h2>
+                @if (id?.Clientes is { Count: > 1 } varios)
+                {
+                    <fieldset class="opcoes" data-donos><legend>Quem trouxe hoje</legend>@foreach (var d in varios) { <label><input type="radio" name="dono" value="@d.Id" data-nome="@d.Nome" checked="@(Model.Quem.ClienteId == d.Id)"> @d.Nome</label> }</fieldset>
+                }
+                <partial name="_Quem" model="Model.Quem" />
+            </section>
+            @if (id?.Visitas is { Count: > 0 } visitas)
+            {
+                <details class="bloco"><summary>Últimas visitas</summary><ul class="lista-simples">@foreach (var x in visitas) { <li><span>@x.Em.Local().ToString("dd/MM/yy", Formatos.Br)</span><span>@x.Servicos</span><strong>@x.Total.Moeda()</strong></li> }</ul></details>
+            }
+            <section class="bloco"><h2>O que vai fazer</h2><partial name="_Catalogo" model="new CatalogoForm(Model.Itens, v?.CategoriaId ?? (Model.Quem.CategoriaId > 0 ? Model.Quem.CategoriaId : null), false)" /></section>
+            @{ await Estado(); }
+            <div class="acoes fixas resumo-itens" data-resumo><p aria-live="polite"><strong data-total>R$ 0,00</strong><span data-tempo>nenhum serviço</span></p><button class="botao principal">Registrar entrada</button></div>
+        </form>
+    }
+}
+@{
+    async Task Estado()
+    {
+        <details class="bloco"><summary>Estado do carro</summary><div class="campos">
+            <campo asp-for="Quilometragem" rotulo="Quilometragem" /><campo asp-for="Avarias" rotulo="Riscos e amassados que já existem" linhas="2" classe="largo" ajuda="Anote na frente do cliente, antes de começar." />
+            <campo asp-for="Observacao" rotulo="Observação" classe="largo" />
+        </div></details>
+        await Task.CompletedTask;
+    }
+}

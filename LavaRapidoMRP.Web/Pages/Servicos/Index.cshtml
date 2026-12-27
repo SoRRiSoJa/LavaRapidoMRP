@@ -1,0 +1,9 @@
+@page
+@model TabelaPrecosModel
+@{ ViewData["Title"] = "Preços e tempos"; }
+<header class="cabecalho"><div><h1>Preços e tempos</h1><p>O preço cadastrado vale para o fator 1; os outros tipos de veículo seguem o fator deles ou um preço próprio.</p></div><a class="botao principal" href="/Produtos/Editar?tipo=SERVICO">Novo serviço</a></header>
+<nav class="situacoes rolavel" aria-label="Tipo de veículo">@foreach (var c in Model.Categorias) { <a href="?tipo=@c.Id" aria-current="@(c.Id == Model.Tipo ? "page" : null)">@c.Descricao</a> }</nav>
+@foreach (var g in Model.Itens.GroupBy(i => i.Grupo))
+{
+    <section><h2>@g.Key</h2><ul class="lista-toque cartao">@foreach (var i in g) { <li><a href="/Produtos/Editar/@i.ProdutoId"><span><strong>@i.Descricao</strong><small>@(i.DuracaoMin > 0 ? i.DuracaoMin.Minutos() : "")@(i.Tipo == TipoProduto.COMBO ? $"{(i.DuracaoMin > 0 ? ", " : "")}{i.Etapas.Count} etapas" : "")</small></span><span class="direita"><strong>@i.Preco.Moeda()</strong></span></a></li> }</ul></section>
+}
