@@ -4,7 +4,7 @@
 <header class="cabecalho"><h1>Produtos</h1><a class="botao principal" href="/Produtos/Editar">Novo produto</a></header>
 <form method="get" class="filtros">
     <campo asp-for="Busca" rotulo="Nome, código ou GTIN" tipo="search" obrigatorio="false" classe="filtro" />
-    <campo asp-for="Tipo" rotulo="Tipo" opcoes="PaginaBase.OpcoesEnum<TipoProduto>()" vazio="Todos" classe="filtro" />
+    <campo asp-for="Tipo" rotulo="Tipo" opcoes="PaginaBase.OpcoesEnum(TipoProduto.INSUMO, TipoProduto.MERCADORIA, TipoProduto.PRE_PREPARO, TipoProduto.SERVICO, TipoProduto.COMBO)" vazio="Todos" classe="filtro" />
     <campo asp-for="Grupo" rotulo="Grupo" opcoes="Model.Grupos" vazio="Todos" classe="filtro" />
     <campo asp-for="Inativos" rotulo="Incluir inativos" classe="filtro" />
     <button class="botao">Filtrar</button>

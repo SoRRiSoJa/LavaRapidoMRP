@@ -21,7 +21,7 @@ Gestão para lava-rápido e estética automotiva, em C#/.NET 11. Nasceu do CashF
 
 - **Cadastros** RF_B1 a B12: fornecedores, clientes, motoristas, contas, formas de pagamento, produtos, grupos, tipos de veículo, veículos, boxes, usuários e estabelecimento
 - **Entrada e garagem** RF_F9 a F16 · **Agenda** RF_F17 a F19 · **Caixa** RF_F20, F21 · **Leva e traz** RF_F22 a F24, F27
-- **Serviços** RF_F5 a F7, F31 · **Estoque e compras** RF_F8, F25, F26, F30 · **Financeiro** RF_F1 a F4, F28, F29
+- **Serviços** RF_F5 a F7, F31, F34 · **Estoque e compras** RF_F8, F25, F26, F30 · **Financeiro** RF_F1 a F4, F28, F29
 - **Acesso, celular e LGPD** RF_F32, F33, F44, F45 · **Saídas** RF_S1 a S12, com o painel Hoje em S9
 - **Adiado** RF_F40 a F43: nota de serviço, máquina de cartão, conciliação bancária e agendamento pelo cliente
 - **Sem SEFAZ**: a NF-e entra só pelo XML enviado pela pessoa
@@ -37,7 +37,8 @@ Preço = exceção ou (base × fator) arredondado para reais. Mercadoria tem pre
 **Placa.** A leitura sugere, a pessoa confere. Correção automática de no máximo um caractere. A foto nunca é gravada.
 
 **Ficha e estoque.** Consumo = quantidade × `fator_perda` × fator do tipo de veículo. INSUMO, MERCADORIA e PRE_PREPARO baixam do próprio saldo; SERVICO e COMBO explodem.
-A baixa é no lançamento. Cancelar na fila estorna o que foi **de fato movimentado**; depois de iniciado, não estorna. Saldo insuficiente recusa tudo.
+Ficha com nome (`TipoProduto.FICHA`, ex.: LAVAGEM-HATCH-PEQUENO) serve a vários serviços: escolhida por tipo de veículo em `produto_categoria_veiculo.ficha_id`, vale exata, sem fator; como item da ficha do serviço, segue o fator.
+A baixa é no lançamento (confirmado pelo dono em 27/12/2026). Cancelar na fila estorna o que foi **de fato movimentado**; depois de iniciado, não estorna. Saldo insuficiente recusa tudo.
 `preco_custo` é a média ponderada; mudou, `CustoProdutoAlterado` no outbox recalcula quem depende. Mão de obra é informativa e não entra no estoque.
 
 **Agenda.** Hora local na regra, UTC no banco. O trabalho não corre na pausa nem com a loja fechada; o que cabe em um dia termina nele. Encaixe ignora só o conflito. O preço agendado vale na chegada.

@@ -2,19 +2,20 @@
 @model FichasModel
 @{ ViewData["Title"] = "Fichas técnicas"; }
 <header class="cabecalho"><div><h1>Fichas técnicas</h1><p>O que cada serviço gasta de produto. O custo se recalcula quando um insumo muda de preço. Meta de gasto: até @Model.InsumosAlvo.Pct() do preço.</p></div>
-    <div class="acoes"><a class="botao" href="/Produtos/Editar?tipo=PRE_PREPARO">Novo pré-preparo</a><a class="botao principal" href="/Produtos/Editar?tipo=FICHA_TECNICA">Novo serviço</a></div></header>
+    <div class="acoes"><a class="botao" href="/Produtos/Editar?tipo=PRE_PREPARO">Novo pré-preparo</a><button type="button" class="botao principal" data-dialogo="dlg-ficha">Nova ficha com nome</button></div></header>
 <form method="get" class="filtros">
     <campo asp-for="Busca" rotulo="Nome ou código" tipo="search" classe="filtro" />
-    <campo asp-for="Tipo" rotulo="Tipo" opcoes="PaginaBase.OpcoesEnum(TipoProduto.PRE_PREPARO, TipoProduto.SERVICO)" vazio="Todos" classe="filtro" />
+    <campo asp-for="Tipo" rotulo="Tipo" opcoes="PaginaBase.OpcoesEnum(TipoProduto.FICHA, TipoProduto.SERVICO, TipoProduto.PRE_PREPARO)" vazio="Todos" classe="filtro" />
     <button class="botao">Filtrar</button>
 </form>
 @if (Model.Lista.Count == 0) { <p class="vazio">Nenhuma ficha encontrada.</p> }
 @foreach (var grupo in Model.Lista.GroupBy(f => f.Tipo).OrderByDescending(g => g.Key))
 {
-    var servico = grupo.Key == TipoProduto.SERVICO;
-    <h2>@(servico ? "Serviços" : "Soluções e pré-preparos")</h2>
+    var servico = grupo.Key == TipoProduto.SERVICO; var comNome = grupo.Key == TipoProduto.FICHA;
+    <h2>@(servico ? "Serviços" : comNome ? "Fichas com nome" : "Soluções e pré-preparos")</h2>
+    @if (comNome) { <p>Escritas uma vez, servem a vários serviços. No serviço, escolha a ficha de cada tipo de veículo.</p> }
     <div class="rolagem"><table class="tabela">
-        <thead><tr><th>Produto</th><th class="n">Itens</th><th class="n">Rende</th><th class="n">Custo da receita</th><th class="n">Custo por unidade</th>@if (servico) { <th class="n">Venda</th><th class="n">Gasto</th> }</tr></thead>
+        <thead><tr><th>Produto</th><th class="n">Itens</th><th class="n">Rende</th><th class="n">Custo da receita</th><th class="n">Custo por unidade</th>@if (servico) { <th class="n">Venda</th><th class="n">Gasto</th> }@if (comNome) { <th>Usada em</th> }</tr></thead>
         <tbody>
         @foreach (var f in grupo)
         {
@@ -27,8 +28,13 @@
                 <td class="n">@f.CustoTotal.Moeda()</td>
                 <td class="n">@(custo is { } c ? $"{c.Custo()}/{f.Unidade.Rotulo()}" : "–")</td>
                 @if (servico) { <td class="n">@f.PrecoVenda.Moeda()</td><td class="n @(cmv > Model.InsumosAlvo ? "alerta" : "")">@cmv.Pct()</td> }
+                @if (comNome) { <td>@(f.UsadaEm ?? "–")</td> }
             </tr>
         }
         </tbody>
     </table></div>
 }
+<dialog id="dlg-ficha" aria-labelledby="t-ficha"><form method="post" asp-page-handler="Criar"><h2 id="t-ficha">Nova ficha com nome</h2>
+    <div class="campo"><label for="nome">Nome</label><input id="nome" name="nome" required minlength="2" maxlength="80" autocomplete="off" placeholder="LAVAGEM-HATCH-PEQUENO"></div>
+    <div class="campo"><label for="copiarDe">Começar a partir de</label><select id="copiarDe" name="copiarDe"><option value="">Ficha vazia</option>@foreach (var f in Model.Lista.Where(f => f.Tipo != TipoProduto.PRE_PREPARO && f.Itens > 0)) { <option value="@f.ProdutoId">@f.Produto</option> }</select></div>
+    <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Criar</button></div></form></dialog>

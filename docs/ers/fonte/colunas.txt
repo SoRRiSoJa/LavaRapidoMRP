@@ -328,6 +328,7 @@ produto_categoria_veiculo|produto_id|bigint||NO
 produto_categoria_veiculo|categoria_id|bigint||NO
 produto_categoria_veiculo|preco_venda|numeric|14,2|YES
 produto_categoria_veiculo|duracao_min|integer||YES
+produto_categoria_veiculo|ficha_id|bigint||YES
 produto_tributacao|produto_id|bigint||NO
 produto_tributacao|percentual_pis|numeric|7,4|NO
 produto_tributacao|cst_pis|character varying|3|YES

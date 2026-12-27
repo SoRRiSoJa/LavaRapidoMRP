@@ -16,10 +16,10 @@ public sealed class Produto
     public int DuracaoMin { get; init; }
     public bool Ativo { get; init; } = true;
 
-    /// <summary>Serviço e combo não têm saldo próprio: a saída explode a composição.</summary>
+    /// <summary>Serviço, combo e ficha não têm saldo próprio: a saída explode a composição.</summary>
     public bool ControlaEstoque => Tipo is TipoProduto.INSUMO or TipoProduto.MERCADORIA or TipoProduto.PRE_PREPARO;
 
-    public static bool AceitaFicha(TipoProduto tipo) => tipo is TipoProduto.PRE_PREPARO or TipoProduto.SERVICO;
+    public static bool AceitaFicha(TipoProduto tipo) => tipo is TipoProduto.PRE_PREPARO or TipoProduto.SERVICO or TipoProduto.FICHA;
 
     /// <summary>Entrada com custo: recalcula o custo médio ponderado.</summary>
     public Resultado<Nada> DarEntrada(decimal quantidade, decimal custoUnitario)

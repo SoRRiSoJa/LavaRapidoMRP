@@ -66,4 +66,11 @@ public sealed class ComposicaoTests
         var r = Montar(0, new FichaTecnica(Lavagem, 1, [new(Shampoo, 200, UnidadeMedida.G, 1)])).Explodir(Lavagem, 1);
         Assert.Equal("unidade_incompativel", r.Erro!.Codigo);
     }
+
+    [Fact]
+    public void Servico_sem_ficha_nao_gasta_nada_e_pode_ser_vendido()
+    {
+        var c = new Composicao(new Dictionary<long, Componente> { [Lavagem] = new(Lavagem, "Lavagem", TipoProduto.SERVICO, UnidadeMedida.UN, 0) }, new Dictionary<long, FichaTecnica>());
+        Assert.Empty(c.Explodir(Lavagem, 1).Valor);
+    }
 }

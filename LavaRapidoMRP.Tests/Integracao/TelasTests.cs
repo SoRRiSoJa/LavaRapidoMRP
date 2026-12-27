@@ -121,7 +121,7 @@ public sealed partial class TelasTests
             ["/Pessoas/Editar"] = ["/Pessoas/clientes/Editar", "/Pessoas/fornecedores/Editar", "/Pessoas/entregadores/Editar",
                 $"/Pessoas/clientes/Editar/{await Id("cliente", coluna: "pessoa_id")}", $"/Pessoas/fornecedores/Editar/{await Id("fornecedor", coluna: "pessoa_id")}", $"/Pessoas/entregadores/Editar/{motorista}"],
             ["/Produtos/Editar"] = ["/Produtos/Editar", "/Produtos/Editar?tipo=COMBO", "/Produtos/Editar?tipo=SERVICO", $"/Produtos/Editar/{produto}", $"/Produtos/Editar/{lavagem}"],
-            ["/Servicos/Ficha"] = [$"/Servicos/Ficha/{ficha}", $"/Servicos/Ficha/{await Id("produto", "tipo = 'PRE_PREPARO'")}", $"/Servicos/Ficha/{lavagem}"],
+            ["/Servicos/Ficha"] = [$"/Servicos/Ficha/{ficha}", $"/Servicos/Ficha/{await Id("produto", "tipo = 'PRE_PREPARO'")}", $"/Servicos/Ficha/{lavagem}", $"/Servicos/Ficha/{await Id("produto", "tipo = 'FICHA'")}"],
             ["/Servicos/Combo"] = [$"/Servicos/Combo/{await Id("produto", "tipo = 'COMBO'")}"],
             ["/Notas/Importar"] = [$"/Notas/Importar/{conferencia}"],
             ["/Notas/Ver"] = [$"/Notas/Ver/{nota}"],

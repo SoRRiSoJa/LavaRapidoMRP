@@ -107,6 +107,14 @@ O cadastro pede só nome e celular, que é o WhatsApp. Telefone residencial, e-m
 **Ficha técnica** diz quanto o serviço gasta em um sedã. Para descobrir, meça: encha o borrifador, lave cinco carros e divida. A **perda** cobre o que respinga; 1,10 significa 10% a mais.
 A ficha mostra o custo, a sua mão de obra e quanto sobra.
 
+**Ficha com nome** é escrita uma vez e usada por vários serviços. Exemplo: `LAVAGEM-HATCH-PEQUENO`, com 800 ml de shampoo diluído, 1 sachê perfumado e 10 g de cera.
+
+1. Em **Serviços > Fichas técnicas**, toque em **Nova ficha com nome**. Comece vazia ou copie outra. Informe os produtos e salve.
+2. Abra a Ducha em **Preços e tempos**. Em **Por tipo de veículo**, escolha a ficha do hatch e salve. As quantidades valem como estão escritas.
+3. Em **Custo e preço**, veja o que cada tipo de veículo custa e quanto sobra. Informe a margem que você quer para ver o preço que a alcança.
+
+Onde não há ficha escolhida, vale a do serviço, multiplicada pelo fator do tipo. O estoque baixa quando o serviço é lançado; cancelar com o carro na fila devolve tudo.
+
 **Combos** têm um preço só e etapas. Exemplo: “Lavagem” com duas opções e “Acabamento” com três. O tempo é a soma do que for escolhido.
 
 ## Estoque e notas

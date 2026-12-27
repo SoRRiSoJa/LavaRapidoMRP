@@ -22,7 +22,7 @@ public sealed record Consumo(long ProdutoId, decimal Quantidade);
 public sealed class Composicao(IReadOnlyDictionary<long, Componente> produtos, IReadOnlyDictionary<long, FichaTecnica> fichas)
 {
     /// <summary>
-    /// Consumo de estoque para obter <paramref name="quantidade"/> do produto. Desce pelas fichas dos serviços
+    /// Consumo de estoque para obter <paramref name="quantidade"/> do produto. Desce pelas fichas dos serviços e pelas fichas com nome
     /// e para em insumo, mercadoria e pré-preparo, que têm saldo próprio.
     /// </summary>
     /// <param name="fatorConsumo">Peso da categoria do veículo. Não vale para o que é contado em unidades: um SUV leva um aromatizante só.</param>
@@ -64,13 +64,14 @@ public sealed class Composicao(IReadOnlyDictionary<long, Componente> produtos, I
         if (!produtos.TryGetValue(id, out var produto)) return Erro.NaoEncontrado($"Produto {id}");
         if (produto.Tipo == TipoProduto.COMBO)
             return Erro.Regra("combo_na_composicao", $"{produto.Descricao} é um combo e não pode compor outro produto.");
-        if (produto.Tipo != TipoProduto.SERVICO)
+        if (!SoComposicao(produto))
         {
             total[id] = total.GetValueOrDefault(id) + quantidade;
             return null;
         }
         if (!fichas.TryGetValue(id, out var ficha))
-            return Erro.Regra("sem_ficha", $"{produto.Descricao} não tem ficha técnica vigente.");
+            // Serviço sem ficha pode ser vendido: só não se sabe o que gasta. Já a ficha com nome vazia é um cadastro incompleto.
+            return produto.Tipo == TipoProduto.SERVICO ? null : Erro.Regra("sem_ficha", $"{produto.Descricao} não tem ficha técnica vigente.");
         if (!caminho.Add(id)) return Ciclo(produto.Descricao);
         var erro = DescerItens(ficha, quantidade, total, caminho);
         caminho.Remove(id);
@@ -101,7 +102,7 @@ public sealed class Composicao(IReadOnlyDictionary<long, Componente> produtos, I
 
             var custoUnitario = componente.PrecoCusto;
             // Pré-preparo já produzido usa o custo médio real; sem produção, ou serviço, usa a receita.
-            if ((componente.Tipo == TipoProduto.SERVICO || custoUnitario == 0) && fichas.TryGetValue(item.ProdutoId, out var sub))
+            if ((SoComposicao(componente) || custoUnitario == 0) && fichas.TryGetValue(item.ProdutoId, out var sub))
             {
                 if (!caminho.Add(item.ProdutoId)) return Ciclo(componente.Descricao);
                 var custosSub = CustearItens(sub, caminho);
@@ -113,6 +114,16 @@ public sealed class Composicao(IReadOnlyDictionary<long, Componente> produtos, I
         }
         return custos;
     }
+
+    /// <summary>Quanto custa repor o que foi consumido.</summary>
+    public Resultado<decimal> Custear(IReadOnlyList<Consumo> consumos)
+    {
+        var custos = CustearItens(new FichaTecnica(0, 1, [.. consumos.Select(c => new ItemFicha(c.ProdutoId, c.Quantidade, produtos[c.ProdutoId].Unidade, 1))]));
+        return custos.Sucesso ? custos.Valor.Sum() : custos.Erro!;
+    }
+
+    /// <summary>Não tem saldo próprio: existe só pelo que a compõe.</summary>
+    private static bool SoComposicao(Componente c) => c.Tipo is TipoProduto.SERVICO or TipoProduto.FICHA;
 
     private static Resultado<IReadOnlyList<Consumo>> Arredondar(SortedDictionary<long, decimal> total) =>
         total.Select(t => new Consumo(t.Key, Math.Max(Math.Round(t.Value, 4), 0.0001m))).ToList();

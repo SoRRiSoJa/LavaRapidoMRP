@@ -13,7 +13,7 @@
     <input type="hidden" asp-for="Dados.Id">
     <section class="bloco"><h2>@(servico ? "Serviço" : "Produto")</h2><div class="campos">
         <campo asp-for="Dados.Descricao" rotulo="Descrição" obrigatorio="true" classe="largo" ctl-maxlength="120" />
-        <campo asp-for="Dados.Tipo" rotulo="Tipo" obrigatorio="true" opcoes="PaginaBase.OpcoesEnum<TipoProduto>()" ajuda="Insumo é comprado e gasto nas lavagens; mercadoria é revendida; pré-preparo é a solução que você dilui; serviço é o que se faz no carro; combo reúne serviços." />
+        <campo asp-for="Dados.Tipo" rotulo="Tipo" obrigatorio="true" opcoes="PaginaBase.OpcoesEnum(TipoProduto.INSUMO, TipoProduto.MERCADORIA, TipoProduto.PRE_PREPARO, TipoProduto.SERVICO, TipoProduto.COMBO)" ajuda="Insumo é comprado e gasto nas lavagens; mercadoria é revendida; pré-preparo é a solução que você dilui; serviço é o que se faz no carro; combo reúne serviços." />
         <campo asp-for="Dados.GrupoId" rotulo="Grupo" obrigatorio="true" opcoes="Model.Grupos" vazio="Escolha" />
         <campo asp-for="Dados.UnidadeMedida" rotulo="Unidade de estoque" obrigatorio="true" opcoes="PaginaBase.OpcoesEnum<UnidadeMedida>()" />
         <campo asp-for="Dados.CodigoReferencia" rotulo="Código" ajuda="Em branco, o sistema numera." />
@@ -33,15 +33,26 @@
     </div></section>
     @if (servico && Model.Categorias.Count > 0)
     {
-        <section class="bloco"><h2>Por tipo de veículo</h2><p>Em branco, vale o preço acima vezes o fator do tipo. Preencha só onde a conta não serve, como moto e caminhão.</p>
-            <div class="rolagem"><table class="tabela edicao"><thead><tr><th>Tipo</th><th class="n">Pelo fator</th><th>Preço próprio</th>@if (Model.Dados.Tipo == TipoProduto.SERVICO) { <th>Minutos próprios</th> }</tr></thead><tbody>
+        <section class="bloco"><h2>Por tipo de veículo</h2><p>Em branco, vale o preço acima vezes o fator do tipo. Preencha só onde a conta não serve, como moto e caminhão.@if (Model.Dados.Tipo == TipoProduto.SERVICO) { <text> Na ficha técnica, escolha o que se gasta naquele tipo; em branco, vale @if (Model.Id is { } proprio) { <a href="/Servicos/Ficha/@proprio">a ficha do serviço</a> } else { <text>a ficha do serviço</text> } vezes o fator.</text> }</p>
+            <div class="rolagem"><table class="tabela edicao"><thead><tr><th>Tipo</th><th class="n">Pelo fator</th><th>Preço próprio</th>@if (Model.Dados.Tipo == TipoProduto.SERVICO) { <th>Minutos próprios</th><th>Ficha técnica</th> }</tr></thead><tbody>
             @for (var k = 0; k < Model.Categorias.Count; k++)
             {
                 var c = Model.Categorias[k]; var e = Model.Excecoes.FirstOrDefault(x => x.CategoriaId == c.Id);
                 <tr><td><input type="hidden" name="Excecoes[@k].CategoriaId" value="@c.Id">@c.Descricao</td><td class="n">@TabelaPreco.Preco(Model.Dados.Tipo, Model.Dados.PrecoVenda, new CategoriaVeiculo(c.Id, c.Tipo, c.Descricao, c.FatorPreco, c.FatorConsumo, c.FatorTempo), null).Moeda()</td>
-                    <td><input name="Excecoes[@k].PrecoVenda" value="@e?.PrecoVenda?.ToString("0.00", Formatos.Br)" inputmode="decimal" aria-label="Preço próprio para @c.Descricao"></td>@if (Model.Dados.Tipo == TipoProduto.SERVICO) { <td><input name="Excecoes[@k].DuracaoMin" value="@e?.DuracaoMin" type="number" min="1" aria-label="Minutos próprios para @c.Descricao"></td> }</tr>
+                    <td><input name="Excecoes[@k].PrecoVenda" value="@e?.PrecoVenda?.ToString("0.00", Formatos.Br)" inputmode="decimal" aria-label="Preço próprio para @c.Descricao"></td>@if (Model.Dados.Tipo == TipoProduto.SERVICO) { <td><input name="Excecoes[@k].DuracaoMin" value="@e?.DuracaoMin" type="number" min="1" aria-label="Minutos próprios para @c.Descricao"></td>
+                    <td><select name="Excecoes[@k].FichaId" aria-label="Ficha técnica para @c.Descricao"><option value="">A do serviço</option>@foreach (var f in Model.Fichas) { <option value="@f.ProdutoId" selected="@(f.ProdutoId == e?.FichaId)">@f.Produto</option> }</select></td> }</tr>
             }
-            </tbody></table></div></section>
+            </tbody></table></div>
+            @if (Model.Dados.Tipo == TipoProduto.SERVICO && Model.Fichas.Count == 0) { <p>Ainda não há fichas com nome. <a href="/Servicos/Fichas">Crie a primeira</a>.</p> }</section>
+        @if (Model.Custos.Count > 0)
+        {
+            <section class="bloco" data-composicao><h2>Custo e preço</h2><p>Com o que está salvo. Informe a margem que você quer para ver o preço que a alcança.</p>
+                <div class="campo"><label for="margem">Margem desejada (%)</label><input id="margem" inputmode="decimal" data-margem-alvo></div>
+                <div class="rolagem"><table class="tabela"><thead><tr><th>Tipo</th><th>Ficha usada</th><th class="n">Produtos</th><th class="n">Mão de obra</th><th class="n">Custo</th><th class="n">Preço</th><th class="n">Sobra</th><th class="n">Preço para a margem</th></tr></thead><tbody>
+                @foreach (var x in Model.Custos) { <tr><td>@x.Categoria</td><td>@(x.Ficha ?? "A do serviço")</td><td class="n">@x.Produtos.Moeda()</td><td class="n">@x.MaoDeObra.Moeda()</td><td class="n">@x.Custo.Moeda()</td><td class="n">@x.Preco.Moeda()</td>
+                    <td class="n @(x.Sobra < 0 ? "alerta" : "")">@x.Sobra.Moeda()@if (x.Preco > 0) { <small> (@((x.Sobra / x.Preco * 100).ToString("0", Formatos.Br))%)</small> }</td><td class="n" data-custo-tipo="@x.Custo.ToString(CultureInfo.InvariantCulture)">–</td></tr> }
+                </tbody></table></div></section>
+        }
     }
     <details class="bloco" open="@(ViewData.ModelState.Any(m => m.Key.Contains("Tributacao") && m.Value!.Errors.Count > 0))"><summary>Tributação</summary><div class="campos">
         <campo asp-for="Dados.Tributacao.SituacaoTributaria" rotulo="Situação tributária" obrigatorio="true" opcoes="PaginaBase.OpcoesEnum<SituacaoTributaria>()" />

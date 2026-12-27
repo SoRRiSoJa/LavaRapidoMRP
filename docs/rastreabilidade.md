@@ -1,6 +1,6 @@
 # Rastreabilidade
 
-Liga cada requisito da [ERS 1.0](ers/ERS-LavaRapidoMRP-1.0.pdf) ao caso de uso, à tela e à rota da API (todas começam em `/api/v1`). Gerado de `docs/ers/fonte/regras.py`.
+Liga cada requisito da [ERS 1.1](ers/ERS-LavaRapidoMRP-1.1.pdf) ao caso de uso, à tela e à rota da API (todas começam em `/api/v1`). Gerado de `docs/ers/fonte/regras.py`.
 
 | Requisito | Situação | Casos de uso | Tela | Rota |
 |---|---|---|---|---|
@@ -49,6 +49,7 @@ Liga cada requisito da [ERS 1.0](ers/ERS-LavaRapidoMRP-1.0.pdf) ao caso de uso, 
 | **RF_F31** Recalcular custos quando um insumo muda de preço | Adaptado | UC26, UC28 | automático | – |
 | **RF_F32** Autenticar usuários | Adaptado | UC01 | Entrar | `/auth/login` |
 | **RF_F33** Conectar o celular por código QR | Novo | UC37 | Usar no celular | – |
+| **RF_F34** Criar fichas com nome, usá-las em vários serviços e ver custo e preço por tipo de veículo | Novo | UC25 | Serviços > Fichas técnicas | `/fichas-tecnicas` |
 | **RF_F44** Publicar aviso de privacidade | Adaptado | UC36 | Privacidade | `/privacidade/aviso` |
 | **RF_F45** Atender pedidos sobre dados pessoais | Adaptado | UC36 | Ajustes > Privacidade; cadastro do cliente | `/privacidade` |
 | **RF_F40** Emitir nota de serviço ou cupom fiscal | Adiado | – | – | – |

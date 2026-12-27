@@ -4,6 +4,7 @@ using LavaRapidoMRP.Application.CheckIns;
 using LavaRapidoMRP.Application.Estoque;
 using LavaRapidoMRP.Application.Fichas;
 using LavaRapidoMRP.Application.LevaETraz;
+using LavaRapidoMRP.Application.Produtos;
 using LavaRapidoMRP.Application.Veiculos;
 using LavaRapidoMRP.Domain.Cadastros;
 using LavaRapidoMRP.Domain.Fichas;
@@ -30,7 +31,7 @@ public sealed record DadosEntrada(OrigemCheckIn Origem, string? PlacaLida = null
 
 /// <summary>Passos comuns a balcão, check-in, agenda e leva-e-traz. Roda sempre dentro da transação de quem chama.</summary>
 public sealed class AtendimentoServico(IVendaRepository vendas, IPessoaRepository pessoas, IVeiculoRepository veiculos, ICheckInRepository checkins, IAgendaRepository agendamentos, ICorridaRepository corridas,
-    IFichaRepository fichas, EstoqueServico estoque, AgendaServico agenda, IRelogio relogio)
+    IFichaRepository fichas, IProdutoRepository produtos, EstoqueServico estoque, AgendaServico agenda, IRelogio relogio)
 {
     public static readonly Erro SemCliente = Erro.Regra("cliente_obrigatorio", "Toda venda precisa de um cliente. Escolha um cadastro ou faça um novo.");
 
@@ -118,16 +119,16 @@ public sealed class AtendimentoServico(IVendaRepository vendas, IPessoaRepositor
         return null;
     }
 
-    /// <summary>Explode a composição, baixa o estoque e devolve o custo. Veículo maior gasta mais produto, conforme a categoria.</summary>
+    /// <summary>Explode a composição, baixa o estoque e devolve o custo. Vale a ficha escolhida para o tipo do veículo ou, sem ela, a do serviço com o fator de consumo.</summary>
     public async Task<Resultado<decimal>> BaixarItemAsync(GrafoFichas grafo, long? categoriaId, long produtoId, long itemId, decimal quantidade, IReadOnlyList<Escolha> escolhas, CancellationToken ct)
     {
         var categoria = categoriaId is { } c ? await veiculos.CategoriaAsync(c, ct) : null;
         IEnumerable<(long Id, decimal Quantidade)> partes = escolhas.Count > 0 ? escolhas.Select(e => (e.ProdutoId, e.Quantidade * quantidade)) : [(produtoId, quantidade)];
+        var excecoes = categoria is null ? new Dictionary<long, ExcecaoCategoria>() : await produtos.ExcecoesAsync([.. partes.Select(p => p.Id)], categoria.Id, ct);
         var total = new SortedDictionary<long, decimal>();
         foreach (var (id, qtde) in partes)
         {
-            var fator = grafo.Produtos.TryGetValue(id, out var parte) ? TabelaPreco.Consumo(parte.Tipo, categoria) : 1;
-            var consumos = grafo.Composicao.Explodir(id, qtde, fator);
+            var consumos = grafo.Consumir(id, qtde, categoria, excecoes.GetValueOrDefault(id));
             if (!consumos.Sucesso) return consumos.Erro!;
             foreach (var consumo in consumos.Valor) total[consumo.ProdutoId] = total.GetValueOrDefault(consumo.ProdutoId) + consumo.Quantidade;
         }

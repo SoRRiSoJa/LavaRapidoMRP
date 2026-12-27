@@ -56,7 +56,7 @@ public static class Formatos
     public static string Rotulo(this Enum valor) => valor switch
     {
         TipoProduto.INSUMO => "Insumo", TipoProduto.MERCADORIA => "Mercadoria", TipoProduto.PRE_PREPARO => "Pré-preparo",
-        TipoProduto.SERVICO => "Serviço", TipoProduto.COMBO => "Combo",
+        TipoProduto.SERVICO => "Serviço", TipoProduto.COMBO => "Combo", TipoProduto.FICHA => "Ficha técnica",
         UnidadeMedida.KG => "kg", UnidadeMedida.G => "g", UnidadeMedida.MG => "mg", UnidadeMedida.L => "L", UnidadeMedida.ML => "ml", UnidadeMedida.CM => "cm", UnidadeMedida.UN => "un",
         NivelAcesso.ADMINISTRADOR => "Administrador", NivelAcesso.ATENDENTE => "Atendente",
         TipoMeioPagamento.DINHEIRO => "Dinheiro", TipoMeioPagamento.PIX => "Pix ou transferência", TipoMeioPagamento.CARTAO_DEBITO => "Cartão de débito",
