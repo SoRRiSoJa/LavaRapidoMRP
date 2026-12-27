@@ -40,6 +40,9 @@ public sealed class TitulosController(ISender m) : ApiController(m)
 public sealed class RelatoriosController(ISender m) : ApiController(m)
 {
     [HttpGet("painel")] public Task<ActionResult<Painel>> Painel(CancellationToken ct, PeriodoPainel periodo = PeriodoPainel.HOJE) => Enviar(new ObterPainel(periodo), ct);
+    /// <summary>RF_S13: metas do mês nas quatro perspectivas do BSC.</summary>
+    [HttpGet("bsc")] public Task<ActionResult<PainelBsc>> ObterBsc(CancellationToken ct, DateOnly? mes = null) => Enviar(new ObterBsc(mes), ct);
+    [HttpPut("bsc/metas")] public Task<ActionResult<Nada>> SalvarMetas(SalvarMetas c, CancellationToken ct) => Enviar(c, ct);
     [HttpGet("ranking")] public Task<ActionResult<IReadOnlyList<RankingProduto>>> Ranking(DateOnly de, DateOnly ate, CancellationToken ct, OrdemRanking ordem = OrdemRanking.QUANTIDADE, int limite = 50) =>
         Enviar(new RelatorioRanking(de, ate, ordem, limite), ct);
     [HttpGet("fluxo-caixa")] public Task<ActionResult<FluxoCaixa>> Fluxo(DateOnly de, DateOnly ate, long? contaCorrenteId, CancellationToken ct) => Enviar(new RelatorioFluxoCaixa(de, ate, contaCorrenteId), ct);

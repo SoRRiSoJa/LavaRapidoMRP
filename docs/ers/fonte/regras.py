@@ -64,7 +64,8 @@ RF=[
 ('RF_S9','Painel de indicadores','Evidente','Saída','Novo','UC32','Hoje','/relatorios/painel','A N'),
 ('RF_S10','Movimento por tipo de veículo','Evidente','Saída','Novo','UC33','Relatórios > Tipos de veículo','/relatorios/veiculos','A N'),
 ('RF_S11','Indicadores do leva e traz e dos motoristas','Evidente','Saída','Novo','UC33','Relatórios > Leva e traz','/relatorios/leva-e-traz','A N'),
-('RF_S12','Histórico de entradas e de visitas por placa','Evidente','Saída','Novo','UC08, UC22','Garagem > Histórico; veículo','/check-ins, /veiculos/{id}','A N')]
+('RF_S12','Histórico de entradas e de visitas por placa','Evidente','Saída','Novo','UC08, UC22','Garagem > Histórico; veículo','/check-ins, /veiculos/{id}','A N'),
+('RF_S13','Painel BSC, com metas do mês nas quatro perspectivas','Evidente','Saída','Novo','UC38','Painel BSC','/relatorios/bsc','A N')]
 RN=[
 ('RN01','Cliente obrigatório','Nenhuma venda é aberta sem cliente cadastrado, seja de serviço ou de produto. Se ele não existe, o cadastro rápido pede só nome e celular.'),
 ('RN02','Serviço exige veículo','Serviço e combo só entram em um atendimento com veículo, porque preço, tempo e gasto dependem do tipo dele. Mercadoria pode ser vendida sem carro.'),
@@ -100,7 +101,9 @@ RN=[
 ('RN32','Pontualidade','Uma corrida está no horário se termina até 10 minutos depois do combinado. Conta como “de primeira” a que saiu uma vez só.'),
 ('RN33','Dados pessoais','Só são pedidos os dados que servem ao atendimento. O endereço das corridas é apagado 180 dias depois. Eliminar um cliente remove nome, contatos, endereço e a placa que era só dele, e preserva as vendas sem identificação.'),
 ('RN34','Guarda obrigatória','Fornecedores e motoristas não são eliminados pelo sistema, porque há documentos fiscais e de pagamento com prazo legal.'),
-('RN35','Ficha com nome','Escrita uma vez, serve a vários serviços. Escolhida para um tipo de veículo, substitui a ficha do serviço e vale exatamente como escrita, sem fator de consumo. Usada como item da ficha do serviço, segue o fator, menos nos itens contados em unidades. Não é vendida, não tem saldo e não pode ser excluída enquanto estiver em uso. Exemplo: LAVAGEM-HATCH-PEQUENO com 800 ml de shampoo diluído, 1 sachê perfumado e 10 g de cera.')]
+('RN35','Ficha com nome','Escrita uma vez, serve a vários serviços. Escolhida para um tipo de veículo, substitui a ficha do serviço e vale exatamente como escrita, sem fator de consumo. Usada como item da ficha do serviço, segue o fator, menos nos itens contados em unidades. Não é vendida, não tem saldo e não pode ser excluída enquanto estiver em uso. Exemplo: LAVAGEM-HATCH-PEQUENO com 800 ml de shampoo diluído, 1 sachê perfumado e 10 g de cera.'),
+('RN36','Avaliação das metas','Na meta: alcançou o esperado. Perto: pelo menos 90% dele. Fora: menos que isso. Tempo e gasto têm teto. O que se acumula no mês é cobrado em proporção aos dias abertos já completos. Médias e porcentagens com menos de 5 casos não são avaliadas. A meta de gasto com produtos é a mesma das fichas e do painel Hoje.'),
+('RN37','Por onde começar','O sistema aponta até três indicadores fora da meta cujas causas estão em ordem, começando pelo que influencia mais indicadores também fora. A relação de causa é uma hipótese de gestão, e não uma prova.')]
 RNF=[
 ('RNF01','Uso no celular','Toda a operação do dia deve caber em uma tela de 390 pontos de largura, com botões grandes e sem rolagem lateral.','Todas as telas abertas em 390 e 1.366 pontos no Firefox'),
 ('RNF02','Tolerância a falhas','Cada gravação ocorre por inteiro ou não ocorre.','Testes automáticos com recusa no meio da operação'),

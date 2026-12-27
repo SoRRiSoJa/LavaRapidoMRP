@@ -22,6 +22,7 @@ Sistema de gestão para lava-rápido e estética automotiva. Feito para quem toc
 - **Fichas técnicas, diluições e combos.** Quanto cada lavagem gasta, quanto custa e quanto sobra.
 - **Estoque e notas.** A lavagem baixa os produtos; o XML da nota dá a entrada.
 - **Caixa e contas** a pagar e a receber.
+- **Painel BSC.** Metas do mês em finanças, clientes, processos e aprendizado, e por onde começar quando algo sai do caminho.
 - **Hoje.** Faturamento, tempo no box, gasto com produtos, agenda, corridas e o que precisa de atenção.
 
 <details>
@@ -119,7 +120,7 @@ Fichas técnicas e estoque podem esperar. Sem eles, o serviço é vendido e só 
 | [Guia de uso](docs/guia-de-uso.md) | Quem usa |
 | [Instalação detalhada](docs/instalacao.md) | Quem instala |
 | [LGPD](docs/lgpd.md) | Quem responde pela casa |
-| [ERS 1.1, em PDF](docs/ers/ERS-LavaRapidoMRP-1.1.pdf) | Requisitos, regras, telas e dicionário de dados |
+| [ERS 1.2, em PDF](docs/ers/ERS-LavaRapidoMRP-1.2.pdf) | Requisitos, regras, telas e dicionário de dados |
 | [Arquitetura](docs/arquitetura.md), [modelo de dados](docs/modelo-de-dados.md), [rastreabilidade](docs/rastreabilidade.md) | Quem desenvolve |
 | [CLAUDE.md](CLAUDE.md) | Plano, decisões e convenções |
 

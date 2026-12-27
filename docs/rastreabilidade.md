@@ -1,6 +1,6 @@
 # Rastreabilidade
 
-Liga cada requisito da [ERS 1.1](ers/ERS-LavaRapidoMRP-1.1.pdf) ao caso de uso, à tela e à rota da API (todas começam em `/api/v1`). Gerado de `docs/ers/fonte/regras.py`.
+Liga cada requisito da [ERS 1.2](ers/ERS-LavaRapidoMRP-1.2.pdf) ao caso de uso, à tela e à rota da API (todas começam em `/api/v1`). Gerado de `docs/ers/fonte/regras.py`.
 
 | Requisito | Situação | Casos de uso | Tela | Rota |
 |---|---|---|---|---|
@@ -68,6 +68,7 @@ Liga cada requisito da [ERS 1.1](ers/ERS-LavaRapidoMRP-1.1.pdf) ao caso de uso, 
 | **RF_S10** Movimento por tipo de veículo | Novo | UC33 | Relatórios > Tipos de veículo | `/relatorios/veiculos` |
 | **RF_S11** Indicadores do leva e traz e dos motoristas | Novo | UC33 | Relatórios > Leva e traz | `/relatorios/leva-e-traz` |
 | **RF_S12** Histórico de entradas e de visitas por placa | Novo | UC08, UC22 | Garagem > Histórico; veículo | `/check-ins`, `/veiculos/{id}` |
+| **RF_S13** Painel BSC, com metas do mês nas quatro perspectivas | Novo | UC38 | Painel BSC | `/relatorios/bsc` |
 
 ## Regras e testes
 
@@ -119,3 +120,4 @@ Liga cada requisito da [ERS 1.1](ers/ERS-LavaRapidoMRP-1.1.pdf) ao caso de uso, 
 - UC35 Manter usuários
 - UC36 Atender pedido do titular
 - UC37 Usar no celular
+- UC38 Definir e acompanhar metas

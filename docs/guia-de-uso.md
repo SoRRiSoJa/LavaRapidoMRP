@@ -12,6 +12,7 @@ Para instalar e fazer a primeira lavagem, veja o [README](../README.md).
 - [Serviços, fichas e diluições](#serviços-fichas-e-diluições)
 - [Estoque e notas](#estoque-e-notas)
 - [Hoje: os indicadores da casa](#hoje-os-indicadores-da-casa)
+- [Painel BSC: as metas do mês](#painel-bsc-as-metas-do-mês)
 - [Financeiro e relatórios](#financeiro-e-relatórios)
 - [Palavras do sistema](#palavras-do-sistema)
 
@@ -140,6 +141,16 @@ Escolha **Hoje**, **7 dias** ou **4 semanas**. A comparação usa o mesmo dia da
 | Custo das corridas maior que as taxas | Subir o mínimo ou o valor por km |
 
 Os números de gasto dependem das fichas. Sem ficha, o serviço parece não custar nada.
+
+## Painel BSC: as metas do mês
+
+**Hoje** mostra o que fazer agora. O **Painel BSC** mostra, uma vez por semana ou por mês, se a casa vai para onde você quer.
+
+1. Em **Definir metas**, preencha três ou quatro indicadores. A sugestão, quando aparece, vem dos seus próprios meses.
+2. Em **Metas do mês**, leia primeiro **Por onde começar**: ele aponta a causa, e não o sintoma. Se a espera está alta porque pouca gente agenda, ele manda olhar a agenda.
+3. As quatro partes se sustentam de baixo para cima: aprendizado, processos, clientes e finanças.
+
+Em **Contas cobertas**, 100% é o empate. Lance em **A pagar** todas as contas do mês, e também o seu pagamento, para o número ser verdadeiro.
 
 ## Financeiro e relatórios
 

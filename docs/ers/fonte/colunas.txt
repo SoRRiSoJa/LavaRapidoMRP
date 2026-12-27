@@ -167,6 +167,10 @@ meio_pagamento|max_parcelas|integer||NO
 meio_pagamento|taxa|numeric|7,4|NO
 meio_pagamento|conta_corrente_id|bigint||NO
 meio_pagamento|ativo|boolean||NO
+meta_indicador|indicador|character varying|20|NO
+meta_indicador|valor|numeric|14,2|NO
+meta_indicador|usuario_id|bigint||NO
+meta_indicador|atualizado_em|timestamp with time zone||NO
 movimento_estoque|id|bigint||NO
 movimento_estoque|produto_id|bigint||NO
 movimento_estoque|tipo|character varying|7|NO

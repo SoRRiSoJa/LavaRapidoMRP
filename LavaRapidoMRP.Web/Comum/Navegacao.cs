@@ -14,6 +14,7 @@ public static class Navegacao
 {
     private static readonly Area
         Hoje = new("Hoje", "chart-column", [new("/", "Hoje")]),
+        PainelBsc = new("Painel BSC", "target", [new("/Bsc", "Metas do mês"), new("/Bsc/Metas", "Definir metas")]),
         Garagem = new("Garagem", "car", [new("/Garagem", "Agora"), new("/Garagem/Historico", "Histórico")]),
         Agenda = new("Agenda", "calendar", [new("/Agenda", "Agenda")]),
         Corridas = new("Leva e traz", "route", [new("/Corridas", "Leva e traz")]),
@@ -32,7 +33,7 @@ public static class Navegacao
         ]);
 
     public static (Area[] Principais, Area? Ajustes) Para(ClaimsPrincipal usuario) => usuario.IsInRole("ADMINISTRADOR")
-        ? ([Hoje, Garagem, Agenda, Corridas, Caixa, Clientes, Servicos, Estoque, Financeiro, Relatorios], AjustesDaCasa)
+        ? ([Hoje, PainelBsc, Garagem, Agenda, Corridas, Caixa, Clientes, Servicos, Estoque, Financeiro, Relatorios], AjustesDaCasa)
         : ([Garagem, Agenda, Corridas, Caixa, Clientes], null);
 
     /// <summary>Atalhos da barra de baixo no celular: dois de cada lado do botão de entrada.</summary>
