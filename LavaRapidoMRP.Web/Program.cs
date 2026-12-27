@@ -1,0 +1,109 @@
+using System.Net;
+using System.Threading.RateLimiting;
+using LavaRapidoMRP.Web.Comum;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.StaticFiles;
+using Serilog;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSerilog((sp, c) => c.ReadFrom.Configuration(builder.Configuration).WriteTo.Console());
+Formatos.Fuso = TimeZoneInfo.FindSystemTimeZoneById(builder.Configuration["FusoHorario"] ?? "America/Sao_Paulo");
+
+var rede = builder.Configuration.GetSection(RedeOpcoes.Secao).Get<RedeOpcoes>() ?? new();
+builder.Services.AddSingleton(rede);
+
+var protecao = builder.Services.AddDataProtection().SetApplicationName("LavaRapidoMRP.Web");
+if (builder.Configuration["Chaves:Pasta"] is { Length: > 0 } pasta) protecao.PersistKeysToFileSystem(new DirectoryInfo(pasta));
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(o =>
+{
+    o.LoginPath = "/Entrar";
+    o.AccessDeniedPath = "/Erro";
+    o.ReturnUrlParameter = "volta";
+    o.SlidingExpiration = false;
+    o.Cookie.Name = "lavarapido";
+    o.Cookie.HttpOnly = true;
+    o.Cookie.SameSite = SameSiteMode.Lax;
+});
+builder.Services.AddAuthorization(o =>
+{
+    o.AddPolicy("Administracao", p => p.RequireRole("ADMINISTRADOR"));
+    o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+});
+builder.Services.AddRazorPages(o =>
+{
+    foreach (var aberta in (string[])["/Entrar", "/Erro", "/Privacidade"]) o.Conventions.AllowAnonymousToPage(aberta);
+    foreach (var restrita in (string[])["/Produtos", "/Servicos", "/Estoque", "/Notas", "/Financeiro", "/Cadastros", "/Relatorios", "/Administracao", "/DadosPessoais"]) o.Conventions.AuthorizeFolder(restrita, "Administracao");
+}).AddMvcOptions(o =>
+{
+    o.ModelBinderProviders.Insert(0, new DecimalBinderProvider());
+    // Quem valida é a API; o Web só converte o que foi digitado.
+    o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+    var m = o.ModelBindingMessageProvider;
+    m.SetValueMustNotBeNullAccessor(_ => "Preencha este campo.");
+    m.SetAttemptedValueIsInvalidAccessor((v, _) => $"\"{v}\" não é um valor válido.");
+    m.SetValueIsInvalidAccessor(v => $"\"{v}\" não é um valor válido.");
+    m.SetMissingBindRequiredValueAccessor(_ => "Preencha este campo.");
+}).AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+
+builder.Services.AddLavaRapidoMRPApi(builder.Configuration["Api:Url"] ?? throw new InvalidOperationException("Defina Api__Url."));
+
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Tentativas de senha, por endereço de rede e por minuto.
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
+        HttpMethods.IsPost(http.Request.Method) && http.Request.Path.StartsWithSegments("/Entrar", StringComparison.OrdinalIgnoreCase)
+            ? RateLimitPartition.GetFixedWindowLimiter($"{http.Connection.RemoteIpAddress}", _ => new() { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) })
+            : RateLimitPartition.GetNoLimiter(""));
+});
+
+var app = builder.Build();
+if (rede.AtrasDeProxy)
+{
+    // Só no modo servidor: a porta do Web fica fechada para fora e quem chega é o Caddy.
+    var encaminhado = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto };
+    encaminhado.KnownIPNetworks.Clear();
+    encaminhado.KnownProxies.Clear();
+    app.UseForwardedHeaders(encaminhado);
+}
+app.UseSerilogRequestLogging();
+app.UseRequestLocalization(o =>
+{
+    o.DefaultRequestCulture = new RequestCulture(Formatos.Br);
+    o.SupportedCultures = o.SupportedUICultures = [Formatos.Br];
+    o.RequestCultureProviders.Clear();
+});
+app.Use(async (http, proximo) =>
+{
+    http.Response.Headers.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'self'";
+    http.Response.Headers.XContentTypeOptions = "nosniff";
+    http.Response.Headers["Referrer-Policy"] = "same-origin";
+    try
+    {
+        await proximo(http);
+    }
+    catch (SessaoExpiradaException) when (!http.Response.HasStarted)
+    {
+        await http.SignOutAsync();
+        http.Response.Redirect(http.Request.Method == "GET" ? $"/Entrar?volta={WebUtility.UrlEncode(http.Request.Path + http.Request.QueryString)}" : "/Entrar");
+    }
+});
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    ExceptionHandlingPath = "/Erro",
+    SuppressDiagnosticsCallback = c => c.Exception is ApiException,
+    StatusCodeSelector = e => e is ApiException { Erro.Tipo: LavaRapidoMRP.Domain.Comum.TipoErro.NaoEncontrado } ? 404 : e is ApiException { Erro.Tipo: LavaRapidoMRP.Domain.Comum.TipoErro.NaoAutorizado } ? 403 : 500
+});
+app.UseStatusCodePagesWithReExecute("/Erro", "?codigo={0}");
+app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = new FileExtensionContentTypeProvider { Mappings = { [".webmanifest"] = "application/manifest+json" } } });
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapRazorPages();
+await app.RunAsync();

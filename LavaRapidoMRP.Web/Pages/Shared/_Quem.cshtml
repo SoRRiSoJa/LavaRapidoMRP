@@ -1,0 +1,18 @@
+@model QuemForm
+@* Escolhe um cliente do cadastro ou cadastra com nome e celular. Os campos têm o prefixo Quem. *@
+<div class="quem" data-quem>
+    <input type="hidden" name="Quem.ClienteId" value="@Model.ClienteId" data-cliente-id>
+    <input type="hidden" name="Quem.ClienteNome" value="@Model.ClienteNome" data-cliente-nome>
+    <p class="escolhido" data-escolhido hidden><span><strong data-nome>@Model.ClienteNome</strong></span><button type="button" class="ligacao" data-trocar>Trocar</button></p>
+    <div data-buscar>
+        <div class="campo"><label for="busca-cliente">Cliente</label>
+            <input type="search" id="busca-cliente" placeholder="Nome, celular ou placa" autocomplete="off" aria-describedby="busca-cliente-ajuda"><small id="busca-cliente-ajuda">Toda venda fica no nome de um cliente.</small></div>
+        <ul class="lista-toque" data-resultados aria-live="polite"></ul>
+        <button type="button" class="botao" data-novo-cliente>@Icones.Svg("plus")Cadastrar cliente novo</button>
+    </div>
+    <div class="campos" data-cliente-novo hidden>
+        <div class="campo"><label for="novo-nome">Nome</label><input id="novo-nome" name="Quem.NovoNome" value="@Model.NovoNome" maxlength="120" autocomplete="off" autocapitalize="words"></div>
+        <div class="campo"><label for="novo-celular">Celular (WhatsApp)</label><input id="novo-celular" name="Quem.NovoCelular" value="@Model.NovoCelular" type="tel" inputmode="tel" autocomplete="off" placeholder="(19) 90000-0000"></div>
+        <button type="button" class="ligacao" data-voltar-busca>Procurar no cadastro</button>
+    </div>
+</div>

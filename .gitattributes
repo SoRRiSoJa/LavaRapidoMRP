@@ -1,0 +1,6 @@
+# Scripts do Linux e do macOS precisam de LF, mesmo baixados no Windows.
+*.sh text eol=lf
+instalador/lavarapido text eol=lf
+*.onnx binary
+*.png binary
+*.pdf binary

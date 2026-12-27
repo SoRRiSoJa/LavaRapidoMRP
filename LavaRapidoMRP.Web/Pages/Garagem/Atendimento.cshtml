@@ -1,0 +1,98 @@
+@page "{id:long}"
+@model AtendimentoModel
+@{
+    var d = Model.Venda; var v = d.Venda; var aberta = v.Status == StatusVenda.ABERTA; var titulo = v.Modelo ?? v.Cliente;
+    ViewData["Title"] = titulo; ViewData["Focada"] = aberta;
+    var ativos = d.Itens.Where(i => !i.Cancelado).ToList();
+    var devolucao = d.Corridas.FirstOrDefault(c => c.Tipo == TipoCorrida.DEVOLUCAO && c.Status is not (StatusCorrida.CONCLUIDA or StatusCorrida.CANCELADA));
+    var primeiro = v.Cliente.Split(' ')[0];
+    var texto = v.Etapa switch
+    {
+        EtapaServico.PRONTO => $"Olá, {primeiro}! Seu {v.Modelo} está pronto aqui na {Model.Loja}.{(d.Saldo > 0 ? $" O total ficou em {d.Saldo.Moeda()}." : "")}",
+        EtapaServico.ENTREGUE => $"Olá, {primeiro}! Ficou em aberto {d.Saldo.Moeda()} do seu {v.Modelo} na {Model.Loja}. Pode acertar por Pix?",
+        _ => $"Olá, {primeiro}! Aqui é da {Model.Loja}, sobre o seu {v.Modelo}."
+    };
+    var zap = Formatos.WhatsApp(v.Celular, texto);
+}
+<header class="cabecalho">
+    <div><p class="volta"><a href="/Garagem">Garagem</a></p><h1>@titulo</h1>
+        <p>@if (v.VeiculoId is { } vid) { <a href="/Pessoas/clientes/Editar/@v.ClienteId">@v.Cliente</a><text>, </text><a href="/Veiculos/@vid">@v.Categoria@(v.Cor is null ? "" : $" {v.Cor.ToLowerInvariant()}")</a> } else { <text>Venda sem carro</text> }</p></div>
+    @if (v.Placa is not null) { <span class="placa grande">@Formatos.Placa(v.Placa)</span> }
+</header>
+@if (v.Status == StatusVenda.CANCELADA) { <p class="aviso falha">Cancelado: @v.Motivo</p> }
+@if (v.Etapa is not null && v.Status != StatusVenda.CANCELADA)
+{
+    var etapas = new[] { (EtapaServico.FILA, "Fila", (DateTime?)v.AbertaEm), (EtapaServico.LAVANDO, "Lavando", v.IniciadaEm), (EtapaServico.PRONTO, "Pronto", v.ProntaEm), (EtapaServico.ENTREGUE, "Entregue", v.EntregueEm) };
+    <ol class="passos">@foreach (var (e, nome, em) in etapas) { <li class="@(e <= v.Etapa ? "feito" : "")" aria-current="@(e == v.Etapa ? "step" : null)">@nome<small>@(e <= v.Etapa && em is { } q ? q.Hora() : "")</small></li> }</ol>
+    @if (aberta && v.PrometidaPara is { } p && v.Etapa < EtapaServico.PRONTO) { <p class="resumo">Prometido para @p.Hora(): <span class="@(p.ToUniversalTime() < DateTime.UtcNow ? "alerta" : "")">@p.Prazo()</span>@(v.Box is null || v.Etapa != EtapaServico.LAVANDO ? "" : $", {v.Box}")</p> }
+}
+<div class="atendimento">
+    <section class="bloco">
+        <div class="titulo-acao"><h2>Serviços e produtos</h2>@if (aberta) { <button type="button" class="botao" data-dialogo="dlg-lancar">@Icones.Svg("plus")Adicionar</button> }</div>
+        @if (ativos.Count == 0) { <p class="vazio">Nada lançado. Adicione o serviço para o carro ter preço e previsão.</p> }
+        <ul class="itens">
+            @foreach (var i in ativos)
+            {
+                <li><div class="descricao"><strong>@i.Produto</strong>@if (i.Escolhas is not null) { <span>@i.Escolhas</span> }@if (i.Observacao is not null) { <span>Obs.: @i.Observacao</span> }@if (i.DuracaoMin > 0) { <span>@i.DuracaoMin.Minutos()</span> }</div>
+                    @if (aberta && i.Tipo == TipoProduto.MERCADORIA)
+                    {
+                        <form method="post" asp-page-handler="Quantidade" class="passo"><input type="hidden" name="itemId" value="@i.Id">
+                            <button name="quantidade" value="@((i.Quantidade - 1).ToString("0.####", Formatos.Br))" aria-label="Diminuir @i.Produto" data-confirmar="@(i.Quantidade <= 1 ? "Tirar este item?" : null)">−</button><output>@i.Quantidade.Qtd()</output>
+                            <button name="quantidade" value="@((i.Quantidade + 1).ToString("0.####", Formatos.Br))" aria-label="Aumentar @i.Produto">+</button></form>
+                    }
+                    else if (aberta) { <form method="post" asp-page-handler="CancelarItem"><input type="hidden" name="itemId" value="@i.Id"><button class="ligacao perigo" data-confirmar="Tirar @i.Produto deste atendimento?" aria-label="Tirar @i.Produto">Tirar</button></form> }
+                    else { <span>@(i.Quantidade == 1 ? "" : $"{i.Quantidade.Qtd()} ×")</span> }
+                    <span class="valor">@i.Subtotal.Moeda()</span></li>
+            }
+        </ul>
+        <dl class="totais">
+            @if (v.TaxaLevaTraz > 0) { <div><dt>Leva e traz</dt><dd>@v.TaxaLevaTraz.Moeda()</dd></div> }
+            <div class="saldo"><dt>Total</dt><dd>@d.Total.Moeda()</dd></div>
+            @foreach (var p in d.Pagamentos) { <div class="pago"><dt>@p.MeioPagamento@(p.Parcelas > 1 ? $", {p.Parcelas} vezes" : "")</dt><dd>− @p.Valor.Moeda()</dd></div> }
+            @if (d.Pagamentos.Count > 0 && aberta) { <div class="@(d.Saldo > 0 ? "falta" : "")"><dt>Falta</dt><dd>@d.Saldo.Moeda()</dd></div> }
+        </dl>
+    </section>
+    <div class="ao-lado">
+        @if (zap is not null && (aberta || d.Saldo > 0)) { <a class="botao zap" href="@zap" target="_blank" rel="noopener">@Icones.Svg("message-circle")@(v.Etapa switch { EtapaServico.PRONTO => "Avisar que está pronto", EtapaServico.ENTREGUE => "Cobrar pelo WhatsApp", _ => $"Falar com {primeiro}" })</a> }
+        @if (v.Avarias is not null || v.Quilometragem is not null || v.Observacao is not null)
+        {
+            <section class="bloco"><h2>Na entrada</h2><dl class="totais textos">@if (v.Quilometragem is { } km) { <div><dt>Quilometragem</dt><dd>@km.ToString("N0", Formatos.Br) km</dd></div> }@if (v.Avarias is not null) { <div><dt>Já tinha</dt><dd>@v.Avarias</dd></div> }@if (v.Observacao is not null) { <div><dt>Observação</dt><dd>@v.Observacao</dd></div> }</dl></section>
+        }
+        @if (d.Corridas.Count > 0)
+        {
+            <section class="bloco"><h2><a href="/Corridas">Leva e traz</a></h2><dl class="totais textos">@foreach (var c in d.Corridas) { <div><dt>@c.Tipo.Rotulo(), @c.PrometidaPara.Hora()</dt><dd>@c.Status.Rotulo()</dd></div> }</dl></section>
+        }
+        <div class="acoes">
+            @if (aberta && v.Etapa is EtapaServico.LAVANDO or EtapaServico.PRONTO && aberta) { <form method="post" asp-page-handler="Voltar"><button class="ligacao">Desfazer a etapa</button></form> }
+            @if (aberta && v.VeiculoId is not null && devolucao is null && v.Etapa != EtapaServico.ENTREGUE) { <button type="button" class="ligacao" data-dialogo="dlg-devolver">Entregar na casa do cliente</button> }
+            <a class="ligacao" href="/Garagem/Recibo/@v.Id">Recibo</a>
+            @if (aberta && d.Recebido == 0 && v.Etapa != EtapaServico.ENTREGUE) { <button type="button" class="ligacao perigo" data-dialogo="dlg-cancelar">Cancelar atendimento</button> }
+        </div>
+    </div>
+</div>
+@if (aberta)
+{
+    <div class="acoes fixas">
+        @if (d.Saldo > 0) { if (Model.CaixaAberto) { <button type="button" class="botao @(v.Etapa is EtapaServico.PRONTO or EtapaServico.ENTREGUE or null ? "principal" : "")" data-dialogo="dlg-pagar">Receber @d.Saldo.Moeda()</button> } else { <a class="botao" href="/Caixa">Abrir o caixa para receber</a> } }
+        @if (v.Etapa == EtapaServico.FILA)
+        {
+            if (Model.BoxesLivres.Count == 0) { <span class="legenda">Nenhum box livre</span> }
+            foreach (var b in Model.BoxesLivres) { <form method="post" asp-page-handler="Iniciar"><input type="hidden" name="boxId" value="@b.Id"><button class="botao principal">@(Model.BoxesLivres.Count == 1 ? "Iniciar" : "Iniciar no") @(Model.BoxesLivres.Count == 1 ? "" : b.Nome)</button></form> }
+        }
+        @if (v.Etapa == EtapaServico.LAVANDO) { <form method="post" asp-page-handler="Concluir"><button class="botao principal">@Icones.Svg("check")Carro pronto</button></form> }
+        @if (v.Etapa == EtapaServico.PRONTO)
+        {
+            if (devolucao is not null) { <a class="botao" href="/Corridas">Ver a devolução</a> }
+            else { <form method="post" asp-page-handler="Entregar"><button class="botao" data-confirmar="@(d.Saldo > 0 ? $"Entregar sem receber? Ficam {d.Saldo.Moeda()} em aberto." : null)">Entregar</button></form> }
+        }
+    </div>
+    <dialog id="dlg-lancar" class="amplo" aria-labelledby="t-lancar"><form method="post" asp-page-handler="Lancar"><h2 id="t-lancar">Adicionar</h2><input type="hidden" name="chave" value="@Guid.NewGuid()">
+        <partial name="_Catalogo" model="new CatalogoForm(null, v.CategoriaVeiculoId, v.VeiculoId == null)" />
+        <div class="acoes rodape-dialogo" data-resumo><strong data-total>R$ 0,00</strong><span data-tempo hidden></span><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Lançar</button></div></form></dialog>
+    <partial name="_Pagar" model="Model" />
+    <dialog id="dlg-devolver" aria-labelledby="t-devolver"><form method="post" asp-page-handler="Devolucao"><h2 id="t-devolver">Entregar na casa do cliente</h2><p>O preço sai da distância, do tempo e do movimento do dia, com o mínimo da casa. Informe a distância só se o endereço do cliente não tiver CEP.</p>
+        <div class="campos"><div class="campo"><label for="dv-km">Distância (km) <span class="opcional">opcional</span></label><input id="dv-km" name="leva.DistanciaKm" inputmode="decimal"></div><div class="campo"><label for="dv-taxa">Preço combinado <span class="opcional">opcional</span></label><input id="dv-taxa" name="leva.TaxaCombinada" inputmode="decimal"></div></div>
+        <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Combinar</button></div></form></dialog>
+    <dialog id="dlg-cancelar" aria-labelledby="t-cancelar"><form method="post" asp-page-handler="Cancelar"><h2 id="t-cancelar">Cancelar atendimento</h2><p>@(v.Etapa is null or EtapaServico.FILA ? "Os produtos voltam para o estoque." : "O serviço já começou: os produtos gastos não voltam para o estoque.")</p>
+        <div class="campo"><label for="motivo">Motivo</label><input id="motivo" name="motivo" required minlength="3" maxlength="180"></div><div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao perigo">Cancelar atendimento</button></div></form></dialog>
+}

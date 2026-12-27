@@ -1,0 +1,229 @@
+@page "/"
+@model InicioModel
+@functions {
+    /// <summary>Variação em relação ao habitual. A cor diz se é bom; a seta e o texto dizem a direção.</summary>
+    private static IHtmlContent Variacao(decimal? atual, decimal? antes, string contra, bool menorMelhor = false)
+    {
+        if (atual is not { } a || antes is not > 0) return new HtmlString("<small>sem histórico para comparar</small>");
+        var v = Math.Round((a / antes.Value - 1) * 100);
+        return new HtmlString(v == 0 ? $"<small>igual {contra}</small>"
+            : $"<small><b class=\"{(v > 0 != menorMelhor ? "sobe" : "desce")}\">{(v > 0 ? "▲" : "▼")} {Math.Abs(v).ToString("N0", Formatos.Br)}%</b> {(v > 0 ? "acima" : "abaixo")} {contra}</small>");
+    }
+    private static string Inteiro(decimal v) => v.ToString("N0", Formatos.Br);
+    private static string Plural(decimal n, string um, string varios) => $"{n.ToString("N0", Formatos.Br)} {(n == 1 ? um : varios)}";
+}
+@{
+    ViewData["Title"] = "Hoje";
+    var p = Model.Painel;
+    var (v, antes, garagem, agenda, caixa, prep, estoque, fin) = (p.Vendas, p.Comparacao, p.Garagem, p.Agenda, p.Caixa, p.Preparados, p.Estoque, p.Financeiro);
+    var corrida = p.LevaTraz;
+    var hoje = Formatos.Hoje;
+    var ehHoje = p.Periodo == PeriodoPainel.HOJE;
+    var nomeDia = Formatos.Br.DateTimeFormat.GetDayName(hoje.DayOfWeek);
+    var masculino = hoje.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+    var dias = masculino ? $"{nomeDia}s" : nomeDia.Replace("-feira", "s-feiras");
+    var desta = p.Periodo switch { PeriodoPainel.SETE_DIAS => "nos últimos 7 dias", PeriodoPainel.QUATRO_SEMANAS => "nas últimas 4 semanas", _ => "hoje" };
+    var contra = p.Periodo switch { PeriodoPainel.SETE_DIAS => "dos 7 dias anteriores", PeriodoPainel.QUATRO_SEMANAS => "das 4 semanas anteriores", _ => "do habitual até esta hora" };
+    var de = RecortePainel.De(p.Periodo, hoje).Inicio.ToString("yyyy-MM-dd");
+    var (iso, em7) = (hoje.ToString("yyyy-MM-dd"), hoje.AddDays(7).ToString("yyyy-MM-dd"));
+
+    var avisos = new List<(string Url, string Forte, string Texto)>();
+    void Avisar(bool quando, string url, string forte, string texto) { if (quando) { avisos.Add((url, forte, texto)); } }
+    Avisar(garagem.Atrasados > 0, "/Garagem", $"{garagem.Atrasados}", garagem.Atrasados == 1 ? "carro passou da hora prometida" : "carros passaram da hora prometida");
+    Avisar(corrida?.Atrasadas > 0, "/Corridas", $"{corrida?.Atrasadas}", corrida?.Atrasadas == 1 ? "corrida atrasada" : "corridas atrasadas");
+    Avisar(corrida?.ComFalha > 0, "/Corridas", $"{corrida?.ComFalha}", corrida?.ComFalha == 1 ? "corrida não deu certo e espera decisão" : "corridas não deram certo e esperam decisão");
+    Avisar(garagem.Fiado > 0, "/Garagem", garagem.Fiado.Moeda(), "de carros entregues sem receber");
+    Avisar(fin.PagarVencido > 0, $"/Financeiro/Pagar?status=ABERTO&ate={hoje.AddDays(-1):yyyy-MM-dd}", fin.PagarVencido.Moeda(), "a pagar já venceram");
+    Avisar(fin.ReceberVencido > 0, $"/Financeiro/Receber?status=ABERTO&ate={hoje.AddDays(-1):yyyy-MM-dd}", fin.ReceberVencido.Moeda(), "a receber já venceram");
+    Avisar(estoque.AbaixoMinimo > 0, "/Estoque?baixo=true", $"{estoque.AbaixoMinimo}", estoque.AbaixoMinimo == 1 ? "produto abaixo do estoque mínimo" : "produtos abaixo do estoque mínimo");
+    Avisar(prep.Vencendo > 0, "/Servicos/Producao", $"{prep.Vencendo}", prep.Vencendo == 1 ? "solução vence em até 3 dias" : "soluções vencem em até 3 dias");
+    Avisar(prep.AcimaDaMeta > 0, "/Servicos/Fichas", $"{prep.AcimaDaMeta}", $"{(prep.AcimaDaMeta == 1 ? "serviço gasta" : "serviços gastam")} mais que {prep.InsumosAlvo:0.#}% do preço em produtos");
+    Avisar(caixa.Turnos.AConferir > 0, "/Caixa", $"{caixa.Turnos.AConferir}", caixa.Turnos.AConferir == 1 ? "caixa fechado a conferir" : "caixas fechados a conferir");
+    Avisar(fin.NotasPendentes > 0, "/Notas", $"{fin.NotasPendentes}", fin.NotasPendentes == 1 ? "NF-e aguarda conferência" : "NF-e aguardam conferência");
+
+    var comHora = p.Horas.Where(h => h.Atual > 0 || h.Anterior > 0).ToList();
+    var horas = comHora.Count == 0 ? [] : Enumerable.Range(comHora[0].Hora, comHora[^1].Hora - comHora[0].Hora + 1).Select(h => comHora.Find(x => x.Hora == h) ?? new HoraPainel { Hora = h }).ToList();
+    var chegadas = p.Chegadas.ToDictionary(c => (c.Dia, c.Hora), c => c.Carros);
+    var (primeira, ultima, pico) = p.Chegadas.Count == 0 ? (0, -1, 1m) : (p.Chegadas.Min(c => c.Hora), p.Chegadas.Max(c => c.Hora), p.Chegadas.Max(c => c.Carros));
+    var maisVendido = p.MaisVendidos.Count == 0 ? 1 : Math.Max(p.MaisVendidos[0].Faturamento, 0.01m);
+    var recebido = Math.Max(p.Pagamentos.Sum(x => x.Total), 0.01m);
+    var taxas = p.Pagamentos.Sum(x => x.Taxas);
+    var atendidos = Math.Max(p.Veiculos.Sum(x => x.Atendimentos), 1);
+    var acima = v.PctInsumos > prep.InsumosAlvo;
+}
+<header class="cabecalho">
+    <h1>@(char.ToUpper(nomeDia[0]) + nomeDia[1..]), @hoje.ToString("d 'de' MMMM", Formatos.Br)</h1>
+    <nav class="situacoes" aria-label="Período">
+        @foreach (var periodo in Enum.GetValues<PeriodoPainel>())
+        {
+            <a href="@(periodo == PeriodoPainel.HOJE ? "/" : $"/?periodo={periodo}")" aria-current="@(periodo == p.Periodo ? "page" : null)">@periodo.Rotulo()</a>
+        }
+    </nav>
+</header>
+
+<div id="painel" class="painel" data-atualizar="60">
+    <section class="bloco indicadores" aria-label="Indicadores de atendimento">
+        <div class="principal-indicador">
+            <h2>Faturamento</h2><p class="numero">@v.Faturamento.Moeda()</p>
+            @Variacao(v.Faturamento, antes?.Faturamento, contra)
+            @if (ehHoje && antes is not null) { <small>@(masculino ? "Últimos" : "Últimas") @dias: @antes.FaturamentoInteiro.Moeda() no dia inteiro, em média</small> }
+        </div>
+        <div><h2>Carros</h2><p class="valor-indicador">@Inteiro(v.Carros)</p>@if (antes is not null) { @Variacao(v.Carros, antes?.Carros, contra) }@if (!ehHoje && v.CarrosPorDia is { } cd) { <small>@cd.ToString("0.0", Formatos.Br) por dia aberto</small> }</div>
+        <div><h2>Ticket por carro</h2><p class="valor-indicador">@v.TicketPorCarro.Moeda()</p>@if (antes is not null) { @Variacao(v.TicketPorCarro, antes?.TicketPorCarro, contra) }</div>
+        <div><h2>Tempo no box</h2><p class="valor-indicador">@v.TempoServico.Minutos()</p>
+            <small>@if (v.Ritmo is { } ri) { var dif = Math.Round(ri - 100); if (dif == 0) { <text>no tempo previsto</text> } else { <b class="@(dif > 0 ? "desce" : "sobe")">@Math.Abs(dif)%</b> <text>@(dif > 0 ? "além" : "abaixo") do previsto</text> } } else { <text>sem carros medidos</text> }</small>
+            @if (v.Espera is not null) { <small>@v.Espera.Minutos() de espera na fila</small> }</div>
+        <div><h2>Por hora de box</h2><p class="valor-indicador">@v.PorHoraDeBox.Moeda()</p>@if (antes is not null) { @Variacao(v.PorHoraDeBox, antes?.PorHoraDeBox, contra) }</div>
+        <div><h2>Gasto em produtos</h2><p class="valor-indicador">@v.PctInsumos.Pct()</p>
+            <small>@if (v.PctInsumos is null) { <text>meta de até @prep.InsumosAlvo.ToString("0.#", Formatos.Br)%</text> } else { <b class="@(acima ? "desce" : "sobe")">@(acima ? "Acima" : "Dentro")</b> <text>da meta de @prep.InsumosAlvo.ToString("0.#", Formatos.Br)%</text> }</small>
+            <small>@((v.Produtos - v.Custo).Moeda()) depois dos produtos</small></div>
+    </section>
+
+    <div class="com-avisos">
+        <section class="bloco">
+            <h2>Faturamento por hora</h2>
+            <p class="legenda">@(ehHoje ? "Pela hora em que a conta fechou, em reais." : "Média por dia aberto, pela hora em que a conta fechou, em reais.")</p>
+            @if (horas.Count == 0) { <p class="vazio">Aparece depois da primeira venda fechada.</p> }
+            else
+            {
+                @if (antes is not null) { <ul class="legenda-grafico"><li>@(ehHoje ? "Hoje" : p.Periodo.Rotulo())</li><li class="habitual">@(!ehHoje ? "Período anterior" : $"Habitual {(masculino ? "dos" : "das")} {dias}")</li></ul> }
+                @Graficos.Barras("Faturamento por hora", [.. horas.Select(h => new Barra($"{h.Hora}h", h.Atual, $"{h.Hora}h: {h.Atual.Moeda()}{(antes is null ? "" : $", {(ehHoje ? "habitual" : "antes")} {h.Anterior.Moeda()}")}", false, h.Anterior))])
+                <details class="numeros"><summary>Ver em tabela</summary>
+                    <table class="tabela"><thead><tr><th>Hora</th><th class="n">@(ehHoje ? "Hoje" : p.Periodo.Rotulo())</th><th class="n">@(ehHoje ? "Habitual" : "Período anterior")</th></tr></thead>
+                        <tbody>@foreach (var h in horas) { <tr><td>@h.Hora h</td><td class="n">@h.Atual.Moeda()</td><td class="n">@h.Anterior.Moeda()</td></tr> }</tbody></table>
+                </details>
+            }
+        </section>
+        <section class="bloco pendencias">
+            <h2>Precisa de atenção</h2>
+            @if (avisos.Count == 0) { <p class="vazio">Nada pendente no momento.</p> }
+            <ul>@foreach (var a in avisos) { <li class="atencao"><a href="@a.Url"><strong>@a.Forte</strong> @a.Texto</a></li> }</ul>
+        </section>
+    </div>
+
+    <div class="areas">
+        <div>
+        <section class="bloco"><h2><a href="/Garagem">Garagem agora</a></h2>
+            <dl class="totais"><div><dt>Boxes ocupados</dt><dd>@garagem.Ocupados de @garagem.Boxes</dd></div><div><dt>Na fila</dt><dd>@garagem.NaFila</dd></div><div><dt>Prontos, esperando o dono</dt><dd>@garagem.Prontos</dd></div><div><dt>A receber dos carros na loja</dt><dd>@garagem.EmAberto.Moeda()</dd></div></dl>
+        </section>
+        <section class="bloco"><h2><a href="/Agenda">Agenda</a></h2>
+            <p class="legenda">Quanto do tempo já está comprometido. Dia vazio é dia para chamar cliente.</p>
+            <ul class="ocupacao">@foreach (var o in p.Ocupacao) { <li><a href="/Agenda?dia=@o.Dia.ToString("yyyy-MM-dd")"><span>@o.Dia.DiaCurto()</span><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="trilho" width="100" height="8" /><rect width="@Math.Min(o.Pct, 100).ToString("0", CultureInfo.InvariantCulture)" height="8" /></svg><strong>@(o.Aberto ? $"{o.Pct.ToString("0", Formatos.Br)}%" : "fechado")</strong></a></li> }</ul>
+            <dl class="totais">@if (agenda.AindaHoje > 0) { <div><dt>Ainda esperados hoje</dt><dd>@agenda.AindaHoje</dd></div> }<div><dt>Não vieram @desta</dt><dd class="@(agenda.PctFaltas > 10 ? "alerta" : "")">@agenda.Faltas de @(agenda.Compareceram + agenda.Faltas)</dd></div></dl>
+        </section>
+        </div>
+        <div>
+        <section class="bloco"><h2><a href="/Pessoas/clientes">Clientes</a></h2>
+            <dl class="totais"><div><dt>Atendidos @desta</dt><dd>@p.Clientes.Clientes</dd></div><div><dt>Já tinham vindo antes</dt><dd>@(p.Clientes.PctVoltaram is { } pv ? $"{pv.ToString("0", Formatos.Br)}%" : "–")</dd></div><div><dt>Novos</dt><dd>@p.Clientes.Novos</dd></div></dl>
+            @if (p.Sumidos.Count > 0)
+            {
+                <h3>Sumiram e vale chamar</h3>
+                <ul class="repor">@foreach (var c in p.Sumidos)
+                {
+                    var zap = Formatos.WhatsApp(c.Celular, $"Olá, {c.Nome.Split(' ')[0]}! Faz um tempinho que o seu {c.Veiculo ?? "carro"} não passa por aqui. Quer marcar uma lavagem esta semana?");
+                    <li><span><a href="/Pessoas/clientes/Editar/@c.Id">@c.Nome</a><small>@c.DiasSemVir dias sem vir; costuma vir a cada @c.Costume</small></span>@if (zap is not null) { <a class="botao" href="@zap" target="_blank" rel="noopener" aria-label="Chamar @c.Nome no WhatsApp">Chamar</a> }</li>
+                }</ul>
+            }
+        </section>
+        @if (corrida is not null)
+        {
+            <section class="bloco"><h2><a href="/Corridas">Leva e traz</a></h2>
+                <dl class="totais"><div><dt>Agora</dt><dd>@corrida.Pendentes a fazer, @corrida.EmRota na rua</dd></div><div><dt>Concluídas @desta</dt><dd>@corrida.Concluidas</dd></div>
+                    @if (corrida.Concluidas > 0) { <div><dt>No horário combinado</dt><dd class="@(corrida.PctNoPrazo < 90 ? "alerta" : "")">@corrida.PctNoPrazo.Pct()</dd></div><div><dt>Custo por corrida</dt><dd>@corrida.CustoPorCorrida.Moeda()</dd></div><div><dt>Taxas menos custos</dt><dd class="@(corrida.Resultado < 0 ? "alerta" : "")">@corrida.Resultado.Moeda()</dd></div> }</dl>
+                <p class="legenda"><a href="/Relatorios/LevaTraz?de=@de&ate=@iso">Ver por motorista e distância</a></p>
+            </section>
+        }
+        </div>
+        <div>
+        <section class="bloco"><h2><a href="/Caixa">Caixa</a></h2>
+            <dl class="totais">
+                @if (caixa.AbertoEm is { } abertura) { <div><dt>Aberto por @caixa.Usuario</dt><dd>@(DateOnly.FromDateTime(abertura.Local()) == hoje ? $"às {abertura.Hora()}" : abertura.DataHora())</dd></div><div><dt>Dinheiro esperado na gaveta</dt><dd>@caixa.DinheiroEsperado.Moeda()</dd></div> }
+                else { <div><dt>Situação</dt><dd>Fechado</dd></div> }
+                <div><dt>Diferença nos fechamentos</dt><dd class="@(caixa.Turnos.Diferenca < 0 ? "alerta" : "")">@(caixa.Turnos.Fechados == 0 ? "–" : caixa.Turnos.Diferenca == 0 ? "Nenhuma" : caixa.Turnos.Diferenca < 0 ? $"Faltam {(-caixa.Turnos.Diferenca).Moeda()}" : $"Sobram {caixa.Turnos.Diferenca.Moeda()}")</dd></div></dl>
+            @if (p.Pagamentos.Count > 0)
+            {
+                <h3>Como pagaram @desta</h3>
+                <ul class="formas">@foreach (var x in p.Pagamentos) { <li><span>@x.Tipo.Rotulo()</span><strong>@((x.Total / recebido * 100).ToString("0", Formatos.Br))%</strong><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="@((x.Total / recebido * 100).ToString("0.#", CultureInfo.InvariantCulture))" height="8" /></svg></li> }</ul>
+                <p class="legenda">Taxas de cartão: @taxas.Moeda(), ou @((taxas / recebido * 100).Pct()) do recebido.</p>
+            }
+        </section>
+        <section class="bloco"><h2><a href="/Financeiro/Pagar">Financeiro</a></h2>
+            <dl class="totais"><div><dt>Saldo das contas</dt><dd>@fin.Saldo.Moeda()</dd></div>
+                <div><dt><a href="/Financeiro/Receber?status=ABERTO&de=@iso&ate=@em7">A receber em 7 dias</a></dt><dd>+ @fin.ReceberSeteDias.Moeda()</dd></div><div><dt><a href="/Financeiro/Pagar?status=ABERTO&de=@iso&ate=@em7">A pagar em 7 dias</a></dt><dd>− @fin.PagarSeteDias.Moeda()</dd></div>
+                @if (fin.PagarVencido > 0) { <div><dt>A pagar já vencido</dt><dd class="alerta">− @fin.PagarVencido.Moeda()</dd></div> }
+                <div><dt>Saldo previsto em @hoje.AddDays(7).ToString("dd/MM")</dt><dd class="saldo @(fin.Previsto < 0 ? "alerta" : "")">@fin.Previsto.Moeda()</dd></div></dl>
+            <p class="legenda">Recebimentos já sem a taxa do cartão. <a href="/Relatorios/Fluxo">Ver o fluxo de caixa</a></p>
+        </section>
+        </div>
+    </div>
+
+    <div class="metades">
+        <section class="bloco"><h2>O que mais faturou @desta</h2>
+            @if (p.MaisVendidos.Count == 0) { <p class="vazio">Nenhuma venda fechada @desta.</p> }
+            else
+            {
+                <table class="tabela compacta"><thead><tr><th>Serviço ou produto</th><th class="n">Qtd.</th><th class="n">Faturamento</th><th class="proporcao"><span class="so-leitor">Proporção</span></th></tr></thead>
+                    <tbody>@foreach (var x in p.MaisVendidos) { <tr><td>@x.Produto</td><td class="n">@x.Quantidade.Qtd()</td><td class="n">@x.Faturamento.Moeda()</td><td class="proporcao"><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect width="@((x.Faturamento / maisVendido * 100).ToString("0.#", CultureInfo.InvariantCulture))" height="8" /></svg></td></tr> }</tbody></table>
+                <p><a href="/Relatorios/Ranking?de=@de&ate=@iso&ordem=FATURAMENTO">Ver todos</a></p>
+            }
+        </section>
+        <section class="bloco"><h2>Que veículos vieram @desta</h2>
+            @if (p.Veiculos.Count == 0) { <p class="vazio">Nenhum carro atendido @desta.</p> }
+            else
+            {
+                <table class="tabela compacta"><thead><tr><th>Tipo</th><th class="n">Carros</th><th class="n">Ticket</th><th class="n">Por hora de box</th></tr></thead>
+                    <tbody>@foreach (var x in p.Veiculos) { <tr><td>@x.Categoria</td><td class="n">@x.Atendimentos <small class="na-linha">@((x.Atendimentos * 100m / atendidos).ToString("0", Formatos.Br))%</small></td><td class="n">@x.Ticket.Moeda()</td><td class="n">@x.PorHora.Moeda()</td></tr> }</tbody></table>
+                <p class="legenda">Se um tipo rende menos por hora, reveja o fator de preço dele em <a href="/Administracao/Categorias">Tipos de veículo</a>.</p>
+            }
+        </section>
+    </div>
+
+    <div class="metades">
+        <section class="bloco"><h2>Quando os carros chegam</h2><p class="legenda">Carros por hora, em média, nas últimas 4 semanas.</p>
+            @if (p.Chegadas.Count == 0) { <p class="vazio">Aparece depois do primeiro dia de atendimento.</p> }
+            else
+            {
+                <div class="rolagem-simples"><table class="calor">
+                    <thead><tr><th scope="col"><span class="so-leitor">Dia</span></th>@for (var h = primeira; h <= ultima; h++) { <th scope="col">@(h)h</th> }</tr></thead>
+                    <tbody>@for (var d = 1; d <= 7; d++)
+                    {
+                        <tr><th scope="row">@Formatos.Br.DateTimeFormat.GetAbbreviatedDayName((DayOfWeek)(d % 7)).TrimEnd('.')</th>@for (var h = primeira; h <= ultima; h++) { var n = chegadas.GetValueOrDefault((d, h)); <td class="q@(n == 0 ? 0 : Math.Clamp((int)Math.Ceiling(n / pico * 5), 1, 5))">@(n == 0 ? "" : n.ToString("0.#", Formatos.Br))</td> }</tr>
+                    }</tbody></table></div>
+            }
+        </section>
+        <section class="bloco"><h2>Faturamento por dia</h2><p class="legenda">@(p.Dias.Count) dias, em reais. Em destaque, @(masculino ? "os" : "as") @dias.</p>
+            @if (p.Dias.All(d => d.Faturamento == 0)) { <p class="vazio">Aparece depois do primeiro dia de vendas.</p> }
+            else
+            {
+                @Graficos.Barras($"Faturamento por dia, últimos {p.Dias.Count} dias", [.. p.Dias.Select(d => new Barra(d.Dia.ToString("dd/MM"), d.Faturamento, $"{d.Dia.ToString("ddd dd/MM", Formatos.Br)}: {d.Faturamento.Moeda()}, {Plural(d.Carros, "carro", "carros")}", d.Dia.DayOfWeek == hoje.DayOfWeek))], Graficos.Meia)
+                <p><a href="/Relatorios/Faturamento">Ver os números dia a dia</a></p>
+            }
+        </section>
+    </div>
+
+    <div class="metades">
+        <section class="bloco"><h2>Serviços: vende bem ou rende bem?</h2><p class="legenda">Últimas 4 semanas. Cada item é comparado com os da mesma categoria.</p>
+            @if (p.Servicos.Count == 0) { <p class="vazio">Aparece depois das primeiras vendas.</p> }
+            else
+            {
+                <div class="matriz">@foreach (var (classe, acao) in new[] { (ClasseServico.POPULAR, "Rever preço ou custo"), (ClasseServico.ESTRELA, "Manter como está"), (ClasseServico.REVER, "Repensar ou tirar"), (ClasseServico.OPORTUNIDADE, "Oferecer mais") })
+                {
+                    var itens = p.Servicos.Where(i => i.Classe == classe).OrderByDescending(i => i.Quantidade).ToList();
+                    <div class="@classe.ToString().ToLowerInvariant()"><h3>@classe.Rotulo()</h3><small>@acao</small>
+                        <ul>@foreach (var i in itens.Take(4)) { <li>@i.Produto <span>@i.Quantidade.Qtd() × @i.MargemUnitaria.Moeda()</span></li> }@if (itens.Count > 4) { <li class="vazio">e mais @(itens.Count - 4)</li> }@if (itens.Count == 0) { <li class="vazio">Nenhum</li> }</ul></div>
+                }</div>
+                <p class="legenda">Quantidade × o que sobra de cada um depois dos produtos.@(prep.SemVenda > 0 ? $" {Plural(prep.SemVenda, "item à venda não teve saída", "itens à venda não tiveram saída")}." : "")</p>
+            }
+        </section>
+        <section class="bloco"><h2><a href="/Estoque">Estoque e preparo</a></h2>
+            <dl class="totais"><div><dt>Valor em estoque</dt><dd>@estoque.Valor.Moeda()</dd></div><div><dt>Dura, no ritmo atual</dt><dd>@(estoque.DiasCobertura is { } dc ? Plural(Math.Floor(dc), "dia", "dias") : "–")</dd></div>
+                <div><dt>Perdas em ajustes @desta</dt><dd class="@(estoque.Perdas > 0 ? "alerta" : "")">@estoque.Perdas.Moeda()</dd></div><div><dt>Soluções preparadas @desta</dt><dd>@prep.Producoes@(prep.Rendimento is null ? "" : $", rendendo {prep.Rendimento.Pct()}")</dd></div></dl>
+            @if (p.Reposicao.Count > 0)
+            {
+                <h3>Repor primeiro</h3>
+                <ul class="repor">@foreach (var x in p.Reposicao) { <li><span>@x.Produto<small>@x.Saldo.Qtd() @x.Unidade.Rotulo(), mínimo @x.Minimo.Qtd()</small></span><strong>@(x.DiasRestantes is { } dr ? dr < 1 ? "menos de 1 dia" : Plural(Math.Floor(dr), "dia", "dias") : "sem consumo")</strong></li> }</ul>
+            }
+        </section>
+    </div>
+    <p class="legenda">Atualizado às @p.GeradoEm.Hora(). A página se atualiza sozinha a cada minuto.</p>
+</div>

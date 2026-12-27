@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- Nomes de teste com sublinhado; token de cancelamento do xUnit não acrescenta nada aqui. -->
+    <NoWarn>$(NoWarn);CA1707;xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../LavaRapidoMRP.API/LavaRapidoMRP.API.csproj" />
+    <!-- O apelido separa o Program e o cliente Refit do Web dos que já existem aqui. -->
+    <ProjectReference Include="../LavaRapidoMRP.Web/LavaRapidoMRP.Web.csproj" Aliases="web" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Bogus" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Refit.HttpClientFactory" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <Using Include="Xunit" />
+    <None Include="Dados/*.jpg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- O cliente Refit do Web, compilado aqui para ser conferido contra as rotas reais da API. -->
+    <Compile Include="../LavaRapidoMRP.Web/Api/*.cs" LinkBase="ClienteWeb" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="System.Net.Http.Json" />
+  </ItemGroup>
+</Project>

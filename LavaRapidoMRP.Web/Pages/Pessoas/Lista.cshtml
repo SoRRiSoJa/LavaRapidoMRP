@@ -1,0 +1,15 @@
+@page "/Pessoas/{papel:regex(^(clientes|fornecedores|entregadores)$)}"
+@model PessoasModel
+@{ ViewData["Title"] = Model.Titulo; }
+<header class="cabecalho"><h1>@Model.Titulo</h1><a class="botao principal" href="/Pessoas/@Model.Papel/Editar">Novo @Model.Singular</a></header>
+<form method="get" class="filtros"><campo asp-for="Busca" rotulo="@(Model.Papel == "clientes" ? "Nome, celular ou placa" : "Nome, documento ou telefone")" tipo="search" classe="filtro busca-larga" /><campo asp-for="Inativos" rotulo="Incluir inativos" classe="filtro" /><button class="botao">Filtrar</button></form>
+@if (Model.Lista.Itens.Count == 0) { <p class="vazio">Nenhum cadastro encontrado.</p> }
+else
+{
+    <ul class="lista-toque cartao">@foreach (var p in Model.Lista.Itens)
+    {
+        <li class="@(p.Ativo ? "" : "apagado")"><a href="/Pessoas/@Model.Papel/Editar/@p.Id"><span><strong>@p.Nome</strong><small>@string.Join(", ", new[] { p.Veiculos, p.NomeFantasia, p.Documento is null ? null : Formatos.MascararDocumento(p.Documento) }.Where(x => !string.IsNullOrEmpty(x)))@(p.Ativo ? "" : " (inativo)")</small></span>
+            <span class="direita"><strong>@Formatos.Telefone(p.Celular ?? p.Telefone)</strong><small>@(Model.Papel == "entregadores" ? $"{p.ValorCorrida.Moeda()} por corrida" : p.UltimaVisita is { } u ? $"veio em {u.Local().ToString("dd/MM/yy", Formatos.Br)}" : p.Cidade)</small></span></a></li>
+    }</ul>
+    <partial name="_Paginas" model="(Model.Lista.Numero, Model.Lista.TotalPaginas, Model.Lista.Total)" />
+}

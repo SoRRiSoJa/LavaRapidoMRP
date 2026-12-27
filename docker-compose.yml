@@ -1,0 +1,100 @@
+name: lavarapido
+
+# Os registros citam operações e usuários: guarda pouco e descarta o antigo.
+x-registros: &registros
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
+
+services:
+  db:
+    image: postgres:19
+    logging: *registros
+    environment:
+      POSTGRES_DB: lavarapido
+      POSTGRES_USER: lavarapido
+      POSTGRES_PASSWORD: ${DB_SENHA:?defina DB_SENHA no arquivo .env}
+    ports:
+      - "127.0.0.1:${DB_PORTA:-5434}:5432"
+    volumes:
+      - dados:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lavarapido -d lavarapido"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # Tempo para o banco gravar tudo e fechar quando o computador é desligado.
+    stop_grace_period: 1m
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      args: { PROJETO: LavaRapidoMRP.API }
+    image: ${COMPOSE_PROJECT_NAME:-lavarapido}/api
+    logging: *registros
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      ConnectionStrings__LavaRapidoMRP: Host=db;Database=lavarapido;Username=lavarapido;Password=${DB_SENHA}
+      Jwt__Chave: ${JWT_CHAVE:?defina JWT_CHAVE no arquivo .env}
+      Seed__AdminSenha: ${ADMIN_SENHA:?defina ADMIN_SENHA no arquivo .env}
+      Seed__Demo: ${DEMO:-false}
+      Swagger__Habilitado: ${SWAGGER:-true}
+      Privacidade__DiasDeEndereco: ${DIAS_ENDERECO:-180}
+    ports:
+      - "127.0.0.1:${API_PORTA:-5280}:8080"
+    healthcheck:
+      # A imagem aspnet não traz curl; o bash abre a conexão direto.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q Healthy <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      args: { PROJETO: LavaRapidoMRP.Web }
+    image: ${COMPOSE_PROJECT_NAME:-lavarapido}/web
+    logging: *registros
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      Api__Url: http://api:8080
+      Chaves__Pasta: /chaves
+      # Endereço deste computador na rede da loja, para a tela Conectar celular. O comando lavarapido preenche.
+      Rede__Url: ${REDE_URL:-}
+      Rede__AtrasDeProxy: ${ATRAS_DE_PROXY:-false}
+    ports:
+      - "${WEB_ENDERECO:-0.0.0.0}:${WEB_PORTA:-5290}:8080"
+    volumes:
+      - chaves:/chaves
+    restart: unless-stopped
+
+  # HTTPS automático, para instalar em um servidor com domínio próprio.
+  # docker compose --profile internet up -d
+  internet:
+    image: caddy:2
+    logging: *registros
+    profiles: [internet]
+    depends_on: [web]
+    configs:
+      - source: caddy
+        target: /etc/caddy/Caddyfile
+    ports: ["80:80", "443:443"]
+    volumes:
+      - certificados:/data
+    restart: unless-stopped
+
+configs:
+  caddy:
+    content: |
+      ${DOMINIO:-localhost} {
+        header Strict-Transport-Security max-age=31536000
+        reverse_proxy web:8080
+      }
+
+volumes:
+  dados:
+  chaves:
+  certificados:

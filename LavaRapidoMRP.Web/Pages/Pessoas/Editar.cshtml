@@ -1,0 +1,49 @@
+@page "/Pessoas/{papel:regex(^(clientes|fornecedores|entregadores)$)}/Editar/{id:long?}"
+@model PessoaEditarModel
+@{
+    ViewData["Title"] = Model.Id is null ? $"Novo {Model.Singular}" : Model.Dados.Nome;
+    var cliente = Model.Papel == "clientes"; var fornecedor = Model.Papel == "fornecedores";
+    var zap = Formatos.WhatsApp(Model.Dados.Celular, $"Olá, {Model.Dados.Nome.Split(' ')[0]}!");
+}
+<header class="cabecalho"><div><p class="volta"><a href="/Pessoas/@Model.Papel">@Model.Titulo</a></p><h1>@ViewData["Title"]</h1></div>
+    @if (Model.Id is { } n) { <div class="acoes">@if (zap is not null) { <a class="botao" href="@zap" target="_blank" rel="noopener">@Icones.Svg("message-circle")WhatsApp</a> }@if (cliente) { <a class="botao principal" href="/Agenda/Novo?cliente=@n">Agendar</a> }</div> }</header>
+@if (cliente && Model.Id is { } id)
+{
+    <div class="duas">
+        <section class="bloco"><div class="titulo-acao"><h2>Veículos</h2><a class="botao" href="/Veiculos/Editar?cliente=@id">@Icones.Svg("plus")Adicionar</a></div>
+            @if (Model.Veiculos.Count == 0) { <p class="vazio">Nenhum veículo ligado a este cliente.</p> }
+            <ul class="lista-toque">@foreach (var v in Model.Veiculos) { <li><a href="/Veiculos/@v.Id">@Icones.Svg(Icones.DoVeiculo(v.Tipo))<span><strong>@v.Modelo<span class="placa">@Formatos.Placa(v.Placa)</span></strong><small>@v.Categoria@(v.Cor is null ? "" : $" {v.Cor.ToLowerInvariant()}")</small></span></a></li> }</ul></section>
+        <section class="bloco"><h2>Visitas</h2>
+            @if (Model.Visitas.Count == 0) { <p class="vazio">Ainda não veio.</p> }
+            <ul class="lista-toque">@foreach (var x in Model.Visitas.Take(6)) { <li><a href="/Garagem/Atendimento/@x.VendaId"><span><strong>@x.Servicos</strong><small>@x.Em.Local().ToString("dd/MM/yyyy", Formatos.Br)@(x.Veiculo is null ? "" : $", {x.Veiculo}")</small></span><span class="direita"><strong>@x.Total.Moeda()</strong></span></a></li> }</ul></section>
+    </div>
+}
+<form method="post" class="formulario"><partial name="_Erros" />
+    <section class="bloco"><h2>Contato</h2><div class="campos">
+        <campo asp-for="Dados.Nome" rotulo="@(fornecedor ? "Razão social ou nome" : "Nome")" obrigatorio="true" classe="largo" ctl-autocapitalize="words" />
+        <campo asp-for="Dados.Celular" rotulo="Celular (WhatsApp)" tipo="tel" obrigatorio="@(!fornecedor)" />
+        <campo asp-for="Dados.Telefone" rotulo="@(fornecedor ? "Telefone" : "Telefone residencial")" tipo="tel" />
+        <campo asp-for="Dados.Email" rotulo="E-mail" tipo="email" ctl-autocapitalize="none" />
+        @if (fornecedor) { <campo asp-for="Dados.NomeFantasia" rotulo="Nome fantasia" /><campo asp-for="Dados.Documento" rotulo="CNPJ ou CPF" obrigatorio="true" ajuda="A NF-e importada encontra o fornecedor por aqui." /><campo asp-for="Dados.InscricaoEstadual" rotulo="Inscrição estadual" /> }
+        @if (Model.Papel == "entregadores") { <campo asp-for="ValorCorrida" rotulo="Valor por corrida (R$)" obrigatorio="true" ajuda="Quanto você paga a esta pessoa por busca ou devolução." /> }
+    </div></section>
+    <section class="bloco"><h2>Endereço <span class="opcional">opcional</span></h2>@if (cliente) { <p>Só é preciso para o leva e traz. Digite o CEP e o resto se preenche.</p> }<div class="campos" data-endereco>
+        <input type="hidden" asp-for="Dados.Latitude" data-lat><input type="hidden" asp-for="Dados.Longitude" data-lon>
+        <campo asp-for="Dados.Cep" rotulo="CEP" ctl-data-cep="Dados" ctl-inputmode="numeric" ctl-maxlength="9" /><campo asp-for="Dados.Endereco" rotulo="Rua" /><campo asp-for="Dados.Numero" rotulo="Número" /><campo asp-for="Dados.Complemento" rotulo="Complemento" /><campo asp-for="Dados.Bairro" rotulo="Bairro" />
+        <campo asp-for="Dados.Uf" rotulo="Estado" opcoes="Model.Estados" vazio="Escolha" ctl-data-uf="Dados_CidadeId" /><campo asp-for="Dados.CidadeId" rotulo="Cidade" opcoes="Model.Cidades" vazio="Escolha o estado" />
+    </div></section>
+    <details class="bloco"><summary>Outros dados</summary><div class="campos">
+        @if (!fornecedor) { <campo asp-for="Dados.Documento" rotulo="CPF ou CNPJ" /> }
+        <campo asp-for="Observacao" rotulo="Observação" linhas="3" classe="largo" ajuda="A pessoa pode pedir para ver o que está aqui. Não anote saúde, religião nem opinião sobre ela." />
+    </div></details>
+    <div class="acoes fixas"><a class="botao" href="/Pessoas/@Model.Papel">Voltar</a><button class="botao principal">Salvar @Model.Singular</button></div>
+</form>
+@if (Model.Id is { } pid && Model.Gerencia)
+{
+    <details class="bloco formulario"><summary>Pedidos sobre os dados desta pessoa</summary>
+        <p>Confirme a identidade de quem pede antes de entregar ou eliminar.</p>
+        <div class="acoes">
+            <form method="post" action="/DadosPessoais?handler=Exportar">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@pid"><button class="botao">Baixar os dados</button></form>
+            @if (cliente) { <form method="post" action="/DadosPessoais?handler=Eliminar">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@pid"><button class="botao perigo" data-confirmar="Eliminar nome, contato, endereço e placas desta pessoa? As vendas continuam nos relatórios, sem identificação. Não dá para desfazer.">Eliminar os dados</button></form> }
+        </div></details>
+}

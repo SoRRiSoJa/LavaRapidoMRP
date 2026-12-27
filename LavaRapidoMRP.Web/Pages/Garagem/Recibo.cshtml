@@ -1,0 +1,18 @@
+@page "{id:long}"
+@model ReciboModel
+@{
+    var d = Model.Venda; var v = d.Venda; var c = Model.Casa; ViewData["Title"] = $"Recibo {v.Id}";
+}
+<header class="cabecalho nao-imprimir"><div><p class="volta"><a href="/Garagem/Atendimento/@v.Id">Atendimento</a></p><h1>Recibo</h1></div><button type="button" class="botao principal" data-imprimir>Imprimir</button></header>
+<article class="cupom">
+    <h2>@c.NomeFantasia</h2>
+    <p>@c.Endereco @c.Numero @c.Bairro @(c.Cnpj is null ? "" : $"CNPJ {Formatos.MascararDocumento(c.Cnpj)}")</p>
+    <p>Atendimento @v.Id, @v.AbertaEm.DataHora()<br>@v.Cliente@if (v.Modelo is not null) { <br><text>@v.Modelo, @Formatos.Placa(v.Placa)</text> }@if (v.Avarias is not null) { <br><text>Na entrada: @v.Avarias</text> }</p>
+    <table><thead><tr><th>Item</th><th class="n">Qtd.</th><th class="n">Valor</th></tr></thead>
+        <tbody>@foreach (var i in d.Itens.Where(i => !i.Cancelado)) { <tr><td>@i.Produto@(i.Escolhas is null ? "" : $" ({i.Escolhas})")</td><td class="n">@i.Quantidade.Qtd()</td><td class="n">@i.Subtotal.Moeda()</td></tr> }</tbody>
+        <tfoot>@if (v.TaxaLevaTraz > 0) { <tr><td colspan="2">Leva e traz</td><td class="n">@v.TaxaLevaTraz.Moeda()</td></tr> }
+            <tr><th colspan="2">Total</th><td class="n">@d.Total.Moeda()</td></tr>
+            @foreach (var p in d.Pagamentos) { <tr><td colspan="2">@p.MeioPagamento</td><td class="n">@p.Valor.Moeda()</td></tr> }
+            @if (d.Saldo > 0 && v.Status == StatusVenda.ABERTA) { <tr><th colspan="2">A pagar</th><td class="n">@d.Saldo.Moeda()</td></tr> }</tfoot></table>
+    <p>@(v.Status switch { StatusVenda.CANCELADA => "Cancelado. ", StatusVenda.FECHADA => $"Encerrado em {v.FechadaEm!.Value.DataHora()}. ", _ => "" })Não é documento fiscal.</p>
+</article>

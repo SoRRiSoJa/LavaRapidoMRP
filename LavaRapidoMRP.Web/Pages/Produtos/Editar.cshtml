@@ -1,0 +1,56 @@
+@page "{id:long?}"
+@model ProdutoEditarModel
+@{
+    ViewData["Title"] = Model.Id is null ? Model.Dados.Tipo == TipoProduto.SERVICO ? "Novo serviço" : "Novo produto" : Model.Dados.Descricao;
+    var servico = Model.Dados.Tipo is TipoProduto.SERVICO or TipoProduto.COMBO;
+    var composto = Model.Dados.Tipo is TipoProduto.SERVICO or TipoProduto.PRE_PREPARO;
+}
+<header class="cabecalho"><div><p class="volta"><a href="@(servico ? "/Servicos" : "/Produtos")">@(servico ? "Preços e tempos" : "Produtos")</a></p><h1>@ViewData["Title"]</h1></div>
+@if (Model.Id is not null && (composto || Model.Dados.Tipo == TipoProduto.COMBO)) { <a class="botao" href="@(composto ? "/Servicos/Ficha/" : "/Servicos/Combo/")@Model.Id">@(composto ? "Ficha técnica" : "Etapas do combo")</a> }
+</header>
+<form method="post" class="formulario">
+    <partial name="_Erros" />
+    <input type="hidden" asp-for="Dados.Id">
+    <section class="bloco"><h2>@(servico ? "Serviço" : "Produto")</h2><div class="campos">
+        <campo asp-for="Dados.Descricao" rotulo="Descrição" obrigatorio="true" classe="largo" ctl-maxlength="120" />
+        <campo asp-for="Dados.Tipo" rotulo="Tipo" obrigatorio="true" opcoes="PaginaBase.OpcoesEnum<TipoProduto>()" ajuda="Insumo é comprado e gasto nas lavagens; mercadoria é revendida; pré-preparo é a solução que você dilui; serviço é o que se faz no carro; combo reúne serviços." />
+        <campo asp-for="Dados.GrupoId" rotulo="Grupo" obrigatorio="true" opcoes="Model.Grupos" vazio="Escolha" />
+        <campo asp-for="Dados.UnidadeMedida" rotulo="Unidade de estoque" obrigatorio="true" opcoes="PaginaBase.OpcoesEnum<UnidadeMedida>()" />
+        <campo asp-for="Dados.CodigoReferencia" rotulo="Código" ajuda="Em branco, o sistema numera." />
+        <campo asp-for="Dados.Gtin" rotulo="Código de barras (GTIN)" />
+        <campo asp-for="Dados.Ativo" rotulo="Ativo" />
+    </div></section>
+    <section class="bloco"><h2>@(servico ? "Preço e tempo" : "Preço e estoque")</h2><div class="campos">
+        <campo asp-for="Dados.PrecoVenda" rotulo="Preço de venda" ajuda="@(servico ? "Para o tipo de veículo com fator 1, como o sedã." : null)" />
+        @if (Model.Dados.Tipo == TipoProduto.SERVICO) { <campo asp-for="Dados.DuracaoMin" rotulo="Duração (minutos)" obrigatorio="true" ajuda="Tempo no box, com o fator 1. É daqui que saem os horários da agenda." /> }
+        @if (!servico) { <campo asp-for="Dados.PrecoCusto" rotulo="Custo por unidade de estoque" ajuda="@(composto || Model.Dados.Tipo == TipoProduto.COMBO ? "Calculado pela composição." : "Atualizado pela média ponderada a cada compra.")" /> }
+        @if (!servico) {
+        <campo asp-for="Dados.EstoqueMinimo" rotulo="Estoque mínimo" />
+        <campo asp-for="Dados.QtdeEmbalagem" rotulo="Unidades por embalagem de compra" obrigatorio="true" ajuda="Galão de 5 litros com estoque em ml: 5.000." />
+        @if (Model.Id is not null) { <div class="campo"><span class="rotulo">Saldo atual</span><p>@Model.Dados.EstoqueAtual.Qtd() @Model.Dados.UnidadeMedida.Rotulo(). <a href="/Estoque?busca=@Uri.EscapeDataString(Model.Dados.Descricao)">Ajustar</a></p></div> }
+        else { <campo asp-for="Dados.EstoqueAtual" rotulo="Saldo inicial" /> }
+        }
+    </div></section>
+    @if (servico && Model.Categorias.Count > 0)
+    {
+        <section class="bloco"><h2>Por tipo de veículo</h2><p>Em branco, vale o preço acima vezes o fator do tipo. Preencha só onde a conta não serve, como moto e caminhão.</p>
+            <div class="rolagem"><table class="tabela edicao"><thead><tr><th>Tipo</th><th class="n">Pelo fator</th><th>Preço próprio</th>@if (Model.Dados.Tipo == TipoProduto.SERVICO) { <th>Minutos próprios</th> }</tr></thead><tbody>
+            @for (var k = 0; k < Model.Categorias.Count; k++)
+            {
+                var c = Model.Categorias[k]; var e = Model.Excecoes.FirstOrDefault(x => x.CategoriaId == c.Id);
+                <tr><td><input type="hidden" name="Excecoes[@k].CategoriaId" value="@c.Id">@c.Descricao</td><td class="n">@TabelaPreco.Preco(Model.Dados.Tipo, Model.Dados.PrecoVenda, new CategoriaVeiculo(c.Id, c.Tipo, c.Descricao, c.FatorPreco, c.FatorConsumo, c.FatorTempo), null).Moeda()</td>
+                    <td><input name="Excecoes[@k].PrecoVenda" value="@e?.PrecoVenda?.ToString("0.00", Formatos.Br)" inputmode="decimal" aria-label="Preço próprio para @c.Descricao"></td>@if (Model.Dados.Tipo == TipoProduto.SERVICO) { <td><input name="Excecoes[@k].DuracaoMin" value="@e?.DuracaoMin" type="number" min="1" aria-label="Minutos próprios para @c.Descricao"></td> }</tr>
+            }
+            </tbody></table></div></section>
+    }
+    <details class="bloco" open="@(ViewData.ModelState.Any(m => m.Key.Contains("Tributacao") && m.Value!.Errors.Count > 0))"><summary>Tributação</summary><div class="campos">
+        <campo asp-for="Dados.Tributacao.SituacaoTributaria" rotulo="Situação tributária" obrigatorio="true" opcoes="PaginaBase.OpcoesEnum<SituacaoTributaria>()" />
+        <campo asp-for="Dados.Ncm" rotulo="NCM" /><campo asp-for="Dados.Tributacao.Cest" rotulo="CEST" /><campo asp-for="Dados.Tributacao.Cfop" rotulo="CFOP" />
+        <campo asp-for="Dados.Tributacao.Csosn" rotulo="CSOSN" /><campo asp-for="Dados.Tributacao.AliquotaCsosn" rotulo="Alíquota CSOSN (%)" />
+        <campo asp-for="Dados.Tributacao.AliquotaIcms" rotulo="Alíquota ICMS (%)" />
+        <campo asp-for="Dados.Tributacao.CstPis" rotulo="CST PIS" /><campo asp-for="Dados.Tributacao.PercentualPis" rotulo="PIS (%)" />
+        <campo asp-for="Dados.Tributacao.CstCofins" rotulo="CST COFINS" /><campo asp-for="Dados.Tributacao.PercentualCofins" rotulo="COFINS (%)" />
+        <campo asp-for="Dados.Tributacao.AliquotaFederal" rotulo="Carga federal (%)" /><campo asp-for="Dados.Tributacao.AliquotaEstadual" rotulo="Carga estadual (%)" /><campo asp-for="Dados.Tributacao.AliquotaMunicipal" rotulo="Carga municipal (%)" />
+    </div></details>
+    <div class="acoes fixas"><a class="botao" href="@(servico ? "/Servicos" : "/Produtos")">Voltar</a><button class="botao principal">Salvar</button></div>
+</form>

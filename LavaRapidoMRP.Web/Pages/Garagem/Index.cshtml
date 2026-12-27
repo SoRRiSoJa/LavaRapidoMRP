@@ -1,0 +1,66 @@
+@page
+@model GaragemModel
+@{
+    ViewData["Title"] = "Garagem";
+    var g = Model.Dados;
+    var fila = g.Atendimentos.Where(a => a.Etapa == EtapaServico.FILA).OrderBy(a => a.AbertaEm).ToList();
+    var lavando = g.Atendimentos.Where(a => a.Etapa == EtapaServico.LAVANDO).OrderBy(a => a.IniciadaEm).ToList();
+    var prontos = g.Atendimentos.Where(a => a.Etapa == EtapaServico.PRONTO).OrderBy(a => a.ProntaEm).ToList();
+    var receber = g.Atendimentos.Where(a => a.Etapa is EtapaServico.ENTREGUE or null).ToList();
+    var livres = g.Boxes.Count(b => b.Ativo) - lavando.Count;
+
+    IHtmlContent Prazo(CartaoGaragem a)
+    {
+        if (a.Etapa == EtapaServico.PRONTO) return new HtmlString($"pronto há {a.ProntaEm!.Value.HaQuanto()}");
+        if (a.PrometidaPara is not { } p) return new HtmlString($"chegou há {a.AbertaEm.HaQuanto()}");
+        var atrasado = p.ToUniversalTime() < DateTime.UtcNow;
+        return new HtmlString($"para {p.Hora()}, <span class=\"{(atrasado ? "alerta" : "")}\">{p.Prazo()}</span>");
+    }
+}
+<header class="cabecalho">
+    <div><h1>Garagem</h1><p>@(lavando.Count) lavando, @(fila.Count) na fila@(g.AgendadosHoje > 0 ? $", {g.AgendadosHoje} {(g.AgendadosHoje == 1 ? "esperado" : "esperados")} hoje" : "")</p></div>
+    <div class="acoes"><a class="botao" href="/Garagem/Balcao">Venda sem carro</a></div>
+</header>
+@if (!g.CaixaAberto) { <p class="aviso atencao">O caixa está fechado. Dá para receber e lavar carros; para registrar pagamento, <a href="/Caixa">abra o caixa</a>.</p> }
+
+<div id="garagem" data-atualizar="20">
+@if (g.Atendimentos.Count == 0)
+{
+    <section class="bloco vazio-guia">
+        <h2>Nenhum carro agora</h2>
+        <p>Quando um cliente chegar, fotografe a placa. O sistema mostra de quem é o carro e o que ele costuma fazer.</p>
+        <a class="botao principal" href="/Garagem/Entrada">Dar entrada</a>
+    </section>
+}
+else
+{
+    <div class="esteira">
+        @foreach (var (titulo, lista, vazio) in new[] { ("Lavando", lavando, livres > 0 ? $"{livres} {(livres == 1 ? "box livre" : "boxes livres")}." : ""), ("Prontos", prontos, "Nenhum carro esperando o dono."), ("Na fila", fila, "Ninguém esperando.") })
+        {
+            <section aria-label="@titulo"><h2>@titulo <span>@lista.Count</span></h2>
+                @if (lista.Count == 0) { <p class="vazio">@vazio</p> }
+                @foreach (var a in lista) { @Cartao(a) }
+            </section>
+        }
+    </div>
+    @if (receber.Count > 0) { <section class="esteira-extra"><h2>Falta receber</h2><div class="esteira">@foreach (var a in receber) { @Cartao(a) }</div></section> }
+}
+</div>
+@functions {
+    private static string Situacao(CartaoGaragem a) => a.Box is not null && a.Etapa == EtapaServico.LAVANDO ? a.Box : "";
+}
+@{
+    IHtmlContent Cartao(CartaoGaragem a)
+    {
+        var sb = new Microsoft.AspNetCore.Html.HtmlContentBuilder();
+        sb.AppendHtml($"<a class=\"carro {a.Etapa?.ToString().ToLowerInvariant()}\" id=\"v{a.VendaId}\" href=\"/Garagem/Atendimento/{a.VendaId}\">");
+        sb.AppendHtml("<span class=\"carro-topo\">").AppendHtml(Icones.Svg(Icones.DoVeiculo(a.TipoVeiculo))).AppendHtml("<strong>").Append(a.Modelo ?? "Venda sem carro").AppendHtml("</strong>");
+        if (a.Placa is not null) sb.AppendHtml("<span class=\"placa\">").Append(Formatos.Placa(a.Placa)).AppendHtml("</span>");
+        sb.AppendHtml("</span><span class=\"carro-quem\">").Append(a.Cliente + (a.Cor is null ? "" : $", {a.Cor.ToLowerInvariant()}")).AppendHtml("</span>");
+        sb.AppendHtml("<span class=\"carro-servico\">").Append(a.Servicos ?? "Sem serviço lançado").AppendHtml("</span>");
+        sb.AppendHtml("<span class=\"carro-pe\"><span>").Append(Situacao(a) is { Length: > 0 } b ? $"{b}, " : "").AppendHtml(Prazo(a));
+        if (a.Devolver) sb.AppendHtml(". Devolver em casa");
+        sb.AppendHtml("</span><strong>").Append(a.Saldo > 0 ? a.Saldo.Moeda() : "Pago").AppendHtml("</strong></span></a>");
+        return sb;
+    }
+}

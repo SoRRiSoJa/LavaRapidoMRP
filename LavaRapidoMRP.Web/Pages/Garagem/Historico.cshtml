@@ -1,0 +1,14 @@
+@page
+@model HistoricoModel
+@{ ViewData["Title"] = "Atendimentos"; }
+<header class="cabecalho"><h1>Atendimentos</h1></header>
+<form method="get" class="filtros"><campo asp-for="Busca" rotulo="Placa, cliente ou modelo" tipo="search" classe="filtro busca-larga" /><campo asp-for="Status" rotulo="Situação" opcoes="PaginaBase.OpcoesEnum<StatusVenda>()" vazio="Todas" classe="filtro" /><campo asp-for="De" rotulo="De" classe="filtro" /><campo asp-for="Ate" rotulo="Até" classe="filtro" /><button class="botao">Filtrar</button></form>
+@if (Model.Lista.Itens.Count == 0) { <p class="vazio">Nenhum atendimento encontrado.</p> }
+else
+{
+    <ul class="lista-toque cartao">@foreach (var x in Model.Lista.Itens)
+    {
+        <li><a href="/Garagem/Atendimento/@x.Id"><span><strong>@(x.Modelo ?? "Venda sem carro")@if (x.Placa is not null) { <span class="placa">@Formatos.Placa(x.Placa)</span> }</strong><small>@x.Cliente. @x.Servicos</small></span><span class="direita"><strong>@x.Total.Moeda()</strong><small class="@(x.Status == StatusVenda.CANCELADA ? "alerta" : "")">@x.AbertaEm.Local().ToString("dd/MM HH:mm", Formatos.Br)@(x.Status == StatusVenda.FECHADA ? "" : $", {x.Status.Rotulo().ToLowerInvariant()}")</small></span></a></li>
+    }</ul>
+    <partial name="_Paginas" model="(Model.Lista.Numero, Model.Lista.TotalPaginas, Model.Lista.Total)" />
+}

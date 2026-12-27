@@ -1,0 +1,32 @@
+@page
+@model RelatorioLevaTrazModel
+@{
+    ViewData["Title"] = "Leva e traz"; var r = Model.Dados?.Resumo;
+    async Task Tabela(string titulo, string coluna, IReadOnlyList<LinhaLevaTraz> linhas)
+    {
+        if (linhas.Count == 0) { return; }
+        <section><h2>@titulo</h2><div class="rolagem"><table class="tabela"><thead><tr><th>@coluna</th><th class="n">Concluídas</th><th class="n">No horário</th><th class="n">De primeira</th><th class="n">Tempo</th><th class="n">Km</th><th class="n">Taxas</th><th class="n">Custos</th><th class="n">Sobra</th></tr></thead>
+        <tbody>@foreach (var x in linhas) { <tr><td>@x.Nome</td><td class="n">@x.Concluidas</td><td class="n">@x.PctNoPrazo.Pct()</td><td class="n">@x.PctDePrimeira.Pct()</td><td class="n">@x.Minutos.Minutos()</td><td class="n">@x.Km.ToString("0.0", Formatos.Br)</td><td class="n">@x.Taxas.Moeda()</td><td class="n">@x.Custo.Moeda()</td><td class="n @(x.Resultado < 0 ? "alerta" : "")">@x.Resultado.Moeda()</td></tr> }</tbody></table></div></section>
+        await Task.CompletedTask;
+    }
+}
+<header class="cabecalho"><h1>Leva e traz</h1></header>
+<partial name="_Periodo" model="Model" />
+@if (r is null) { }
+else if (r.Concluidas + r.Canceladas + r.Falhas == 0) { <p class="vazio">Nenhuma corrida no período.</p> }
+else
+{
+    <section class="bloco indicadores" aria-label="Indicadores do leva e traz">
+        <div><h2>No horário combinado</h2><p class="numero">@r.PctNoPrazo.Pct()</p><small>@r.NoPrazo de @r.Concluidas corridas, com 10 minutos de tolerância</small></div>
+        <div><h2>De primeira</h2><p class="valor-indicador">@r.PctDePrimeira.Pct()</p><small>@r.Falhas @(r.Falhas == 1 ? "saída perdida" : "saídas perdidas")</small><small>@r.Canceladas @(r.Canceladas == 1 ? "cancelada" : "canceladas")</small></div>
+        <div><h2>Tempo na rua</h2><p class="valor-indicador">@r.Minutos.Minutos()</p><small>por corrida</small></div>
+        <div><h2>Custo por corrida</h2><p class="valor-indicador">@r.CustoPorCorrida.Moeda()</p><small>@r.TaxaMedia.Moeda() de taxa média</small><small>@r.CustoPorKm.Moeda() por km</small></div>
+        <div><h2>Taxas menos custos</h2><p class="valor-indicador @(r.Resultado < 0 ? "desce" : "")">@r.Resultado.Moeda()</p><small>@r.Repasses.Moeda() de motoristas e @r.CustoRodagem.Moeda() de rodagem</small></div>
+        <div><h2>Peso na casa</h2><p class="valor-indicador">@r.Participacao.Pct()</p><small>dos atendimentos usaram</small><small>ticket de @r.TicketMedio.Moeda()</small></div>
+    </section>
+    await Tabela("Por motorista", "Motorista", Model.Dados!.Entregadores);
+    await Tabela("Busca e devolução", "Corrida", Model.Dados.Tipos);
+    await Tabela("Por distância", "Distância", Model.Dados.Distancias);
+    await Tabela("Por bairro", "Bairro", Model.Dados.Bairros);
+    @if (Model.Dados.Motivos.Count > 0) { <section class="bloco contido"><h2>Por que não deu certo</h2><dl class="totais">@foreach (var m in Model.Dados.Motivos) { <div><dt>@m.Motivo</dt><dd>@m.Quantidade</dd></div> }</dl></section> }
+}

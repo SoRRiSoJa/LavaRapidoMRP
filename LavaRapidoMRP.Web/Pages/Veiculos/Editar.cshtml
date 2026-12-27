@@ -1,0 +1,9 @@
+@page "{id:long?}"
+@model VeiculoEditarModel
+@{ ViewData["Title"] = Model.Id is null ? "Novo veículo" : "Alterar veículo"; var volta = Model.Cliente is { } c ? $"/Pessoas/clientes/Editar/{c}" : Model.Id is { } i ? $"/Veiculos/{i}" : "/Veiculos"; }
+<header class="cabecalho"><div><p class="volta"><a href="@volta">@(Model.NomeCliente ?? "Veículos")</a></p><h1>@ViewData["Title"]</h1>@if (Model.NomeCliente is not null) { <p>Se a placa já estiver no cadastro, o veículo existente é ligado também a @Model.NomeCliente.</p> }</div></header>
+<form method="post" class="formulario"><partial name="_Erros" />
+    <section class="bloco"><div class="campos"><campo asp-for="Dados.Placa" rotulo="Placa" ctl-maxlength="8" ctl-data-placa="sim" ctl-autocapitalize="characters" ctl-autocomplete="off" /><campo asp-for="Dados.CategoriaId" rotulo="Tipo" opcoes="Model.Categorias" vazio="Escolha" obrigatorio="true" ajuda="Define preço, tempo e gasto de produto." /><campo asp-for="Dados.Marca" rotulo="Marca" /><campo asp-for="Dados.Modelo" rotulo="Modelo" obrigatorio="true" /><campo asp-for="Dados.Cor" rotulo="Cor" /><campo asp-for="Dados.Ano" rotulo="Ano" />
+        <campo asp-for="Dados.Observacao" rotulo="Cuidados com este veículo" classe="largo" ajuda="Aparece na entrada. Exemplo: não usar pretinho nos pneus." /></div></section>
+    <div class="acoes fixas"><a class="botao" href="@volta">Voltar</a><button class="botao principal">Salvar veículo</button></div>
+</form>

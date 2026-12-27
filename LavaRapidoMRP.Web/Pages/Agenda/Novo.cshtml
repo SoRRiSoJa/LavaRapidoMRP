@@ -1,0 +1,29 @@
+@page
+@model NovoAgendamentoModel
+@{ ViewData["Title"] = "Agendar"; ViewData["Focada"] = true; }
+<header class="cabecalho"><div><p class="volta"><a href="/Agenda">Agenda</a></p><h1>Agendar</h1></div></header>
+<form method="post" class="formulario" data-atendimento data-agendar><partial name="_Erros" /><input type="hidden" asp-for="Chave">
+    <section class="bloco"><h2>Quem</h2><partial name="_Quem" model="Model.Quem" /></section>
+    <section class="bloco" data-veiculo><h2>Que carro</h2>
+        <input type="hidden" name="Quem.VeiculoId" value="@Model.Quem.VeiculoId" data-veiculo-id>
+        <fieldset class="opcoes" data-veiculos hidden><legend class="so-leitor">Veículos do cliente</legend></fieldset>
+        <div class="campos" data-veiculo-novo>
+            <campo asp-for="Quem.CategoriaId" rotulo="Tipo" opcoes="Model.Categorias" vazio="Escolha" obrigatorio="true" ctl-data-categoria="sim" />
+            <campo asp-for="Quem.Modelo" rotulo="Modelo" obrigatorio="true" ctl-placeholder="Onix, HB20, CG 160" ctl-maxlength="60" ctl-autocomplete="off" />
+            <campo asp-for="Quem.Placa" rotulo="Placa" ajuda="Se não souber, anote na chegada." ctl-maxlength="8" ctl-data-placa="sim" ctl-autocapitalize="characters" ctl-autocomplete="off" />
+        </div></section>
+    <section class="bloco"><h2>O que vai fazer</h2><partial name="_Catalogo" model="new CatalogoForm(Model.Itens, Model.Quem.CategoriaId > 0 ? Model.Quem.CategoriaId : null, false)" /></section>
+    <section class="bloco"><h2>Leva e traz</h2>
+        <fieldset class="opcoes"><legend class="so-leitor">Como o carro vem e volta</legend>
+            <label><input type="radio" name="Leva.Modo" value="" checked="@(Model.Leva.Modo is null)"> O cliente traz e busca</label>
+            @foreach (var m in Enum.GetValues<ModoLevaTraz>()) { <label><input type="radio" name="Leva.Modo" value="@m" checked="@(Model.Leva.Modo == m)"> @m.Rotulo()</label> }
+        </fieldset>
+        <div class="campos" data-distancia hidden><campo asp-for="Leva.DistanciaKm" rotulo="Distância (km)" ajuda="Em branco, sai do endereço do cliente." /><campo asp-for="Leva.TaxaCombinada" rotulo="Preço combinado" ajuda="Em branco, vale o calculado." /></div>
+        <p data-orcamento class="resumo" aria-live="polite" hidden></p></section>
+    <section class="bloco"><h2>Quando</h2>
+        <div class="linha"><campo asp-for="Dia" rotulo="Dia" obrigatorio="true" /></div>
+        <div data-horarios aria-live="polite"><p class="vazio">Escolha o tipo de veículo e o serviço para ver os horários livres.</p></div>
+        <details class="dobravel"><summary>Encaixe fora dos horários livres</summary><div class="campos"><campo asp-for="Encaixe" rotulo="Marcar como encaixe" /><campo asp-for="Hora" rotulo="Hora" tipo="time" /></div></details>
+        <campo asp-for="Observacao" rotulo="Observação" /></section>
+    <div class="acoes fixas resumo-itens" data-resumo><p aria-live="polite"><strong data-total>R$ 0,00</strong><span data-tempo>nenhum serviço</span></p><button class="botao principal">Marcar horário</button></div>
+</form>

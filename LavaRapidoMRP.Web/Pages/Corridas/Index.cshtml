@@ -1,0 +1,51 @@
+@page
+@model CorridasModel
+@{
+    ViewData["Title"] = "Leva e traz"; var d = Model.Dados;
+    var ativas = d.EmAndamento.OrderBy(c => c.PrometidaPara).ToList();
+    var hoje = ativas.Where(c => DateOnly.FromDateTime(c.PrometidaPara.Local()) <= Formatos.Hoje).ToList(); var depois = ativas.Except(hoje).ToList();
+
+    async Task Corrida(CorridaResumo c)
+    {
+        var busca = c.Tipo == TipoCorrida.BUSCA; var rota = $"https://www.google.com/maps/dir/?api=1&destination={Uri.EscapeDataString(c.Endereco)}"; var dia = DateOnly.FromDateTime(c.PrometidaPara.Local());
+        <li class="bloco corrida" id="c@(c.Id)">
+            <div class="corrida-topo"><div><h3>@c.Tipo.Rotulo() @c.Modelo <span class="placa">@Formatos.Placa(c.Placa)</span></h3><p>@c.Cliente</p></div><span class="situacao @c.Status.ToString().ToLowerInvariant()">@c.Status.Rotulo()</span></div>
+            <p>@c.Endereco</p>
+            <p class="legenda">@(dia == Formatos.Hoje ? "" : $"{dia.DiaCurto()}, ")@c.PrometidaPara.Hora()@if (dia == Formatos.Hoje) { <text>, </text><span class="@(c.PrometidaPara.ToUniversalTime() < DateTime.UtcNow ? "alerta" : "")">@c.PrometidaPara.Prazo()</span> }. @c.DistanciaKm.ToString("0.#", Formatos.Br) km ida e volta@(c.Entregador is null ? "" : $", com {c.Entregador}")@(c.SaldoVenda > 0 && !busca ? $". Receber {c.SaldoVenda.Moeda()}" : "")@(c.Motivo is null ? "" : $". Última tentativa: {c.Motivo}")</p>
+            <div class="acoes">
+                <a class="botao" href="@rota" target="_blank" rel="noopener">@Icones.Svg("map-pin")Rota</a>
+                @if (Formatos.WhatsApp(c.Celular, busca ? $"Olá, {c.Cliente.Split(' ')[0]}! Estou saindo para buscar o seu {c.Modelo}." : $"Olá, {c.Cliente.Split(' ')[0]}! Estou saindo para entregar o seu {c.Modelo}.") is { } zap) { <a class="botao" href="@zap" target="_blank" rel="noopener">@Icones.Svg("message-circle")Avisar</a> }
+                @if (c.Status == StatusCorrida.PENDENTE)
+                {
+                    if (!busca && !c.CarroPronto) { <span class="legenda">O carro ainda não está pronto.</span> }
+                    else
+                    {
+                        <form method="post" asp-page-handler="Sair" class="linha"><input type="hidden" name="id" value="@c.Id"><label class="so-leitor" for="m@(c.Id)">Quem vai</label><select id="m@(c.Id)" name="entregadorId"><option value="">Eu mesmo</option>@foreach (var e in d.Entregadores) { <option value="@e.Id">@e.Nome</option> }</select><button class="botao principal">Sair agora</button></form>
+                    }
+                }
+                @if (c.Status == StatusCorrida.EM_ROTA) { <form method="post" asp-page-handler="Concluir"><input type="hidden" name="id" value="@c.Id"><input type="hidden" name="busca" value="@(busca ? "true" : "false")"><button class="botao principal">@(busca ? "Carro na loja" : "Carro devolvido")</button></form><button type="button" class="ligacao perigo" data-falhar="@c.Id">Não deu certo</button> }
+                @if (c.Status == StatusCorrida.FALHOU) { <form method="post" asp-page-handler="Repetir"><input type="hidden" name="id" value="@c.Id"><button class="botao principal">Tentar de novo</button></form> }
+                @if (c.VendaId is { } venda) { <a class="ligacao" href="/Garagem/Atendimento/@venda">Atendimento</a> } else if (c.AgendamentoId is { } ag) { <a class="ligacao" href="/Agenda/Ver/@ag">Agendamento</a> }
+                @if (c.VendaId is not null && c.Status is StatusCorrida.PENDENTE or StatusCorrida.FALHOU && c.VendaId is not null) { <form method="post" asp-page-handler="Cancelar"><input type="hidden" name="id" value="@c.Id"><button class="ligacao perigo" data-confirmar="Cancelar esta corrida? A taxa dela sai da conta do cliente.">Cancelar</button></form> }
+            </div></li>
+    }
+}
+<header class="cabecalho"><div><h1>Leva e traz</h1><p>O carro que você busca já entra na garagem com a entrada feita.</p></div></header>
+<div id="corridas" data-atualizar="30" class="painel">
+@if (ativas.Count == 0) { <section class="bloco vazio-guia"><h2>Nenhuma corrida combinada</h2><p>Combine ao <a href="/Agenda/Novo">agendar</a> ou, com o carro na loja, em "Entregar na casa do cliente".</p></section> }
+@if (hoje.Count > 0) { <section><h2>Hoje</h2><ul class="corridas">@foreach (var c in hoje) { await Corrida(c); }</ul></section> }
+@if (depois.Count > 0) { <section><h2>Próximos dias</h2><ul class="corridas">@foreach (var c in depois) { await Corrida(c); }</ul></section> }
+@if (d.ConcluidasHoje.Count > 0) { <section><h2>Concluídas hoje</h2><ul class="lista-toque cartao">@foreach (var c in d.ConcluidasHoje) { <li><a href="/Garagem/Atendimento/@c.VendaId"><span><strong>@c.Tipo.Rotulo() @c.Modelo</strong><small>@c.Cliente@(c.Entregador is null ? "" : $", com {c.Entregador}")</small></span><span class="direita"><strong>@c.ConcluidaEm?.Hora()</strong><small>@c.Taxa.Moeda()</small></span></a></li> }</ul></section> }
+</div>
+@if (Model.Gerencia && d.Entregadores.Any(e => e.CorridasAAcertar > 0))
+{
+    <section class="bloco contido"><h2>Acerto com motoristas</h2>
+        @foreach (var e in d.Entregadores.Where(e => e.CorridasAAcertar > 0))
+        {
+            <form method="post" asp-page-handler="Acertar" class="linha"><input type="hidden" name="entregadorId" value="@e.Id"><input type="hidden" name="chave" value="@Guid.NewGuid()"><input type="hidden" name="quitado" value="true">
+                <p class="cresce"><strong>@e.Nome</strong><small>@e.CorridasAAcertar @(e.CorridasAAcertar == 1 ? "corrida" : "corridas"), @e.AAcertar.Moeda()</small></p>
+                <select name="meioId" aria-label="Forma de pagamento">@foreach (var m in Model.Meios) { <option value="@m.Value">@m.Text</option> }</select><button class="botao" data-confirmar="Pagar @e.AAcertar.Moeda() a @e.Nome?">Pagar</button></form>
+        }</section>
+}
+<dialog id="dlg-falhar" aria-labelledby="t-falhar"><form method="post" asp-page-handler="Falhar"><h2 id="t-falhar">O que aconteceu?</h2><input type="hidden" name="id"><div class="campo"><label for="f-motivo">Motivo</label><input id="f-motivo" name="motivo" required minlength="3" maxlength="180" placeholder="Ninguém em casa"></div>
+    <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Registrar</button></div></form></dialog>

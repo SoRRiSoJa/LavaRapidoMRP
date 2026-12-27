@@ -1,0 +1,9 @@
+@page
+@model CelularModel
+@{ ViewData["Title"] = "Usar no celular"; }
+<header class="cabecalho"><div><h1>Usar no celular</h1><p>O celular precisa estar no mesmo Wi-Fi deste computador, e o computador precisa estar ligado.</p></div></header>
+@if (Model.SoNesteComputador) { <p class="aviso atencao">Este endereço só abre neste computador. Rode <strong>lavarapido celular</strong> no computador para o sistema descobrir o endereço da rede.</p> }
+<section class="bloco celular">
+    <img src="@Model.Qr" alt="Código QR com o endereço @Model.Endereco" width="240" height="240">
+    <ol><li>Abra a câmera do celular e aponte para o código.</li><li>Toque no endereço que aparecer: <strong>@Model.Endereco</strong></li><li>Entre com o mesmo usuário e senha.</li><li>No menu do navegador, escolha <strong>Adicionar à tela inicial</strong>. O sistema ganha um ícone, como um aplicativo.</li></ol>
+</section>

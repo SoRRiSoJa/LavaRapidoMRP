@@ -1,0 +1,26 @@
+@model AtendimentoModel
+@{ var v = Model.Venda; var devolver = v.Corridas.Any(c => c.Tipo == TipoCorrida.DEVOLUCAO && c.Status is not (StatusCorrida.CONCLUIDA or StatusCorrida.CANCELADA)); }
+<dialog id="dlg-pagar" class="amplo" aria-labelledby="t-pagar" data-saldo="@v.Saldo.ToString(CultureInfo.InvariantCulture)" data-aberto="@(Model.Receber && v.Saldo > 0 && Model.CaixaAberto ? "sim" : null)">
+    <form method="post" asp-page-handler="Pagar" data-pagamento>
+        <h2 id="t-pagar">Receber de @v.Venda.Cliente</h2>
+        <input type="hidden" name="chave" value="@Guid.NewGuid()">
+        <fieldset class="opcoes meios">
+            <legend>Forma de pagamento</legend>
+            @foreach (var m in Model.Meios)
+            {
+                <label><input type="radio" name="meioId" value="@m.Id" required data-dinheiro="@(m.Tipo == TipoMeioPagamento.DINHEIRO ? "sim" : null)" data-parcelas="@m.MaxParcelas"> @m.Descricao</label>
+            }
+        </fieldset>
+        <div class="campos">
+            <div class="campo"><label for="pg-valor">Valor</label><input id="pg-valor" name="valor" inputmode="decimal" value="@v.Saldo.ToString("0.00", Formatos.Br)" required></div>
+            <div class="campo" data-parcelas-campo hidden><label for="pg-parcelas">Parcelas</label><select id="pg-parcelas" name="parcelas"><option value="1">À vista</option></select></div>
+            <div class="campo" data-dinheiro-campo hidden><label for="pg-entregue">Dinheiro recebido</label><input id="pg-entregue" name="entregue" inputmode="decimal" placeholder="Para calcular o troco"></div>
+        </div>
+        @if (v.Venda.Etapa == EtapaServico.PRONTO && !devolver)
+        {
+            <label class="marcar"><input type="checkbox" name="entregar" value="true" checked><span>O cliente já está levando o carro</span></label>
+        }
+        <p class="cobranca" aria-live="polite">Cobrar <strong data-cobrar>@v.Saldo.Moeda()</strong><span data-troco></span></p>
+        <div class="acoes"><button type="button" class="botao" data-fechar>Voltar</button><button class="botao principal">Confirmar recebimento</button></div>
+    </form>
+</dialog>

@@ -1,0 +1,13 @@
+@page
+@model HorariosModel
+@{ ViewData["Title"] = "Horários"; string H(TimeOnly? t) => t?.ToString("HH:mm") ?? ""; }
+<header class="cabecalho"><div><h1>Horários</h1><p>A agenda só oferece horários dentro do expediente. Dia sem abertura fica fechado.</p></div></header>
+<form method="post" class="formulario"><partial name="_Erros" />
+    <section class="bloco"><h2>Semana</h2><div class="rolagem"><table class="tabela edicao horarios"><thead><tr><th>Dia</th><th>Abre</th><th>Fecha</th><th>Pausa de</th><th>até</th></tr></thead><tbody>
+        @for (var i = 0; i < Model.Semana.Count; i++) { var d = Model.Semana[i]; var nome = Formatos.Br.DateTimeFormat.GetDayName((DayOfWeek)(d.Dia % 7)); <tr><td><input type="hidden" name="Semana[@i].Dia" value="@d.Dia">@nome</td><td><input type="time" name="Semana[@i].Abre" value="@H(d.Abre)" aria-label="Abre, @nome"></td><td><input type="time" name="Semana[@i].Fecha" value="@H(d.Fecha)" aria-label="Fecha, @nome"></td><td><input type="time" name="Semana[@i].PausaInicio" value="@H(d.PausaInicio)" aria-label="Início da pausa, @nome"></td><td><input type="time" name="Semana[@i].PausaFim" value="@H(d.PausaFim)" aria-label="Fim da pausa, @nome"></td></tr> }
+    </tbody></table></div>
+    <div class="campos"><campo asp-for="Simultaneos" rotulo="Carros ao mesmo tempo" obrigatorio="true" ajuda="Quem trabalha sozinho costuma deixar 1, mesmo com dois boxes." /><campo asp-for="PassoMinutos" rotulo="Horários a cada (minutos)" obrigatorio="true" /></div></section>
+    <div class="acoes fixas"><button class="botao principal">Salvar horários</button></div></form>
+<section class="bloco contido"><h2>Dias fechados</h2>
+    <ul class="lista-simples">@foreach (var b in Model.Bloqueios) { <li><span>@b.Data.ToString("ddd dd/MM/yyyy", Formatos.Br)<small>@b.Motivo</small></span><form method="post" asp-page-handler="Desbloquear"><input type="hidden" name="data" value="@b.Data.ToString("yyyy-MM-dd")"><button class="ligacao">Reabrir</button></form></li> }</ul>
+    <form method="post" asp-page-handler="Bloquear" class="linha"><div class="campo"><label for="data">Dia</label><input type="date" id="data" name="data" required></div><div class="campo"><label for="motivo">Motivo</label><input id="motivo" name="motivo" required placeholder="Feriado" maxlength="80"></div><button class="botao">Fechar o dia</button></form></section>

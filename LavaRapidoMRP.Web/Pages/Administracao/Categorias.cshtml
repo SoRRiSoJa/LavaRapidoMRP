@@ -1,0 +1,9 @@
+@page
+@model CategoriasVeiculoModel
+@{ ViewData["Title"] = "Tipos de veículo"; string F(decimal f) => "× " + f.ToString("0.00", Formatos.Br); }
+<header class="cabecalho"><div><h1>Tipos de veículo</h1><p>Cada tipo multiplica o preço, o tempo e o gasto de produto dos serviços. O fator 1 é a referência; 1,30 cobra 30% a mais.</p></div></header>
+<div class="lado"><div class="rolagem"><table class="tabela"><thead><tr><th>Tipo</th><th class="n">Preço</th><th class="n">Tempo</th><th class="n">Produto</th><th class="n">Veículos</th><th></th></tr></thead><tbody>@foreach (var c in Model.Lista) { <tr class="@(c.Ativo ? "" : "apagado")"><td><a href="?id=@c.Id">@c.Descricao</a></td><td class="n">@F(c.FatorPreco)</td><td class="n">@F(c.FatorTempo)</td><td class="n">@F(c.FatorConsumo)</td><td class="n">@c.Veiculos</td><td><partial name="_Ativo" model="(c.Id, c.Ativo)" /></td></tr> }</tbody></table></div>
+<form method="post" class="bloco"><h2>@(Model.Dados.Id is null ? "Novo tipo" : "Alterar tipo")</h2><partial name="_Erros" /><input type="hidden" asp-for="Dados.Id">
+    <campo asp-for="Dados.Descricao" rotulo="Nome" obrigatorio="true" ctl-maxlength="40" /><campo asp-for="Dados.Tipo" rotulo="Parecido com" obrigatorio="true" opcoes="PaginaBase.OpcoesEnum<TipoVeiculo>()" ajuda="Define o desenho nas listas." />
+    <campo asp-for="Dados.FatorPreco" rotulo="Fator do preço" obrigatorio="true" /><campo asp-for="Dados.FatorTempo" rotulo="Fator do tempo" obrigatorio="true" /><campo asp-for="Dados.FatorConsumo" rotulo="Fator do gasto de produto" obrigatorio="true" /><campo asp-for="Dados.Ordem" rotulo="Posição na lista" obrigatorio="true" />
+    <div class="acoes">@if (Model.Dados.Id is not null) { <a class="botao" href="/Administracao/Categorias">Voltar</a> }<button class="botao principal">Salvar</button></div></form></div>
